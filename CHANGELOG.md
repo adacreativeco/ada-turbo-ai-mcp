@@ -2,6 +2,19 @@
 
 All notable changes to **ADA Turbo** are documented in this file.
 
+## [2.0.1] — 2026-12-28
+
+### Fixed
+- **Playground agent inference**: `/api/llm-generate` and `/api/llm-stream` now derive canonical `agentSlug` / `agent` from `komut` when omitted, preventing generic `# Ajan Raporu` outputs.
+- **Native English templates for all 26 roles**: Replaced substring translation with `_generate_raw_output_en()` (zero Turkish leaks, no `"Goodleştirme"` corruption); enforced by `ada_turbo/evals.py`.
+- **Favicon & 403 console error**: Added inline SVG favicon in `index.html` and returned `204 No Content` for `/favicon.ico`.
+- **Playground language refresh**: Reloads command/pipeline dropdown options whenever language switches between `TR` and `EN`.
+- **CI evals & regression tests**: Added explicit `python -m ada_turbo.evals` step in `ci.yml` plus regression tests for agent inference and `/favicon.ico`.
+
+### Added
+- **Deterministic Tools Modal (`🔧 Araçlar / Tools`)**: Interactive web UI for CFO Calculator (`runway`, `mrr`, `unit_economics`, `pnl`), SSRF-protected SEO URL Audit, and Brand Domain DNS Check.
+- **Terminal Webhook button**: Export active Terminal deliverables directly to Slack/Discord/HTTPS webhooks.
+
 ## [2.0.0] — 2026-12-28
 
 ### Added
