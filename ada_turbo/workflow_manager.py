@@ -534,7 +534,10 @@ def translate_to_english(text: str) -> str:
     ]
     out = text
     for tr_str, en_str in replacements:
-        out = out.replace(tr_str, en_str)
+        if tr_str in ("İyi", "Kötü"):
+            out = re.sub(rf"\b{re.escape(tr_str)}\b", en_str, out)
+        else:
+            out = out.replace(tr_str, en_str)
     return out
 
 
@@ -966,15 +969,425 @@ class WorkflowManager:
         lang: str = "tr",
     ) -> str:
         """Generate an offline illustrative template output for any of the 26 agents."""
+        if lang == "en":
+            raw_en = self._generate_raw_output_en(agent_slug, name, command, task)
+            banner_en = (
+                "\n\n---\n> *[DEMO / OFFLINE TEMPLATE] This output contains illustrative template data. "
+                "Use the Live AI engine or IDE MCP integration for real project deliverables.*"
+            )
+            return raw_en + banner_en
         raw_output = self._generate_raw_output(agent_slug, name, command, task)
         banner = (
             "\n\n---\n> *[DEMO / ÇEVRİMDIŞI ŞABLON] Bu çıktı illüstratif şablon verileri içerir. "
             "Gerçek proje çıktısı için Live AI motorunu veya IDE MCP entegrasyonunu kullanın.*"
         )
-        full = raw_output + banner
-        if lang == "en":
-            return translate_to_english(full)
-        return full
+        return raw_output + banner
+
+    def _generate_raw_output_en(self, agent_slug: str, name: str, command: str, task: str) -> str:
+        """Native idiomatic English demo templates for all 26 agents (zero Turkish leaks)."""
+        ctx = self.extract_context(task, command)
+        cmd = ctx["command"]
+        prod = ctx["product"] if ctx["product"] != "ADA Projesi" else "ADA Project"
+        ind = ctx["industry"]
+        num = ctx["variations"]
+        d7, d10, d14, d21 = _due(7), _due(10), _due(14), _due(21)
+
+        if agent_slug == "cfo":
+            if "mrr" in cmd:
+                new_mrr = random.randint(15, 60) * 1000
+                exp_mrr = random.randint(5, 20) * 1000
+                react_mrr = random.randint(1, 5) * 1000
+                contraction_mrr = random.randint(2, 8) * 1000
+                churn_mrr = random.randint(3, 12) * 1000
+                start_mrr = random.randint(100, 500) * 1000
+                net_change = new_mrr + exp_mrr + react_mrr - contraction_mrr - churn_mrr
+                end_mrr = start_mrr + net_change
+                nrr = ((start_mrr + exp_mrr - contraction_mrr - churn_mrr) / start_mrr) * 100
+                grr = ((start_mrr - contraction_mrr - churn_mrr) / start_mrr) * 100
+                return f"""# CFO MRR Movement & Revenue Analysis: {prod}
+
+Status: 🟢 Healthy (Net Positive Growth)
+
+## Monthly MRR Flow Table (Current Period)
+- **Beginning MRR:** ${start_mrr:,}
+- **(+) New Business MRR:** ${new_mrr:,}
+- **(+) Expansion MRR:** ${exp_mrr:,}
+- **(+) Reactivation MRR:** ${react_mrr:,}
+- **(-) Contraction MRR:** -${contraction_mrr:,}
+- **(-) Churn MRR:** -${churn_mrr:,}
+- **Ending MRR:** ${end_mrr:,}
+
+## Net Change & Growth Metrics
+- **Net MRR Change:** ${net_change:+,} ({round((net_change / start_mrr) * 100, 2):+.2f}%)
+- **Net Revenue Retention (NRR):** {round(nrr, 1)}%
+- **Gross Revenue Retention (GRR):** {round(grr, 1)}%
+
+## Action List
+- [ ] Churn root-cause review | Owner: CS & CFO | Due: {d7}
+- [ ] Pricing tier update approval | Owner: CEO & CFO | Due: {d14}"""
+
+            if "birim" in cmd or "unit" in cmd:
+                cac = random.randint(150, 450)
+                arpu = random.randint(35, 120)
+                gm = random.randint(72, 89)
+                churn = round(random.uniform(1.2, 3.8), 2)
+                ltv = int((arpu * (gm / 100)) / (churn / 100))
+                return f"""# CFO Unit Economics Report: {prod}
+
+Status: 🟢 Healthy SaaS Economics
+
+- **CAC:** ${cac:,} | **ARPU:** ${arpu:,} | **Gross Margin:** {gm}%
+- **Monthly Churn:** {churn}% | **LTV:** ${ltv:,}
+- **LTV:CAC:** {round(ltv / cac, 2)}x | **Payback:** {round(cac / (arpu * (gm / 100)), 1)} months
+
+## Action List
+- [ ] Ad CAC optimization brief | Owner: Performance & CFO | Due: {d10}"""
+
+            cash = random.randint(80, 450) * 10000
+            burn = random.randint(30, 150) * 1000
+            mrr = random.randint(15, 80) * 5000
+            opex = mrr + burn
+            runway = cash / burn if burn > 0 else float("inf")
+            status = "🟢 Healthy" if runway >= 18 else "🟡 Start planning" if runway >= 12 else "🟠 Begin fundraising"
+            return f"""# CFO Runway & Burn Rate Report: {prod}
+
+Status: {status} (Runway: {runway:.1f} months)
+
+## Financial Snapshot
+- **Cash Balance:** ${cash:,}
+- **Monthly Net Burn:** ${burn:,}
+- **Monthly Revenue (MRR):** ${mrr:,}
+- **Monthly Expenses (OpEx):** ${opex:,}
+
+## Scenario Models
+1. **Static:** {runway:.1f} months
+2. **20% Cost Reduction:** Burn ${int(burn * 0.8):,}, Runway {cash / (burn * 0.8):.1f} months
+3. **Aggressive Growth (+30% burn):** Burn ${int(burn * 1.3):,}, Runway {cash / (burn * 1.3):.1f} months
+4. **Crisis (+50% burn):** Burn ${int(burn * 1.5):,}, Runway {cash / (burn * 1.5):.1f} months
+
+## Action List
+- [ ] Third-party vendor audit | Owner: CFO & CTO | Due: {d10}
+- [ ] Fundraising data room prep | Owner: CEO & CFO | Due: {d21}"""
+
+        if agent_slug == "copywriter":
+            pools = {
+                "fintech": [
+                    ("Clarity for Every Dollar.", "Fast, transparent financial control for growing teams."),
+                    ("Smart Investing, Zero Friction.", "Data-backed portfolio tracking in one place."),
+                    ("Finance Built for Founders.", "Track spend in real time and focus on growth."),
+                ],
+                "ai-tech": [
+                    ("Automate the Busywork.", "Turn repetitive workflows into reliable results."),
+                    ("Let Your Data Speak.", "Transform raw metrics into clear executive briefs."),
+                    ("Ship Faster, Stress Less.", "Keep your team focused on high-leverage work."),
+                ],
+                "e-commerce": [
+                    ("Scale Commerce Effortlessly.", "Inventory, shipping, and orders unified in one hub."),
+                    ("Sell Globally From Day One.", "Local payments and automated fulfillment built in."),
+                    ("Turn Visitors Into Loyal Buyers.", "Smarter campaigns and personalized product flows."),
+                ],
+            }
+            default_pool = [
+                ("End Team Chaos Today.", "Tasks, docs, and decisions synced in one workspace."),
+                ("Built for Growing Teams.", "Standardize operations and eliminate missed deadlines."),
+                ("Turn Leads Into Revenue.", "Launch your CRM pipeline in minutes and track every deal."),
+            ]
+            selected = random.sample(pools.get(ind, default_pool), min(max(3, num), 3))
+            items_md = "".join(
+                f"### Variation {i + 1}: {tag}\n- **Rationale:** {desc}\n- **Audience:** {ind.title()} decision makers\n\n"
+                for i, (tag, desc) in enumerate(selected)
+            )
+            return f"""# Copywriter Output: Tagline & Copy Variations ({prod})
+
+Target Product: **{prod}**
+Tone: **Clear, Direct, Trustworthy**
+
+{items_md}## Action List
+- [ ] Test top 3 variations with target audience | Owner: Strategy & Copywriter | Due: {d7}
+- [ ] Preliminary domain/handle check | Owner: Brand Strategist | Due: {d10}"""
+
+        en_templates: dict[str, str] = {
+            "strateji-direktoru": f"""# Creative Brief: {prod}
+
+Prepared by: **Strategy Director**
+Client / Product: **{prod}** ({ind.upper()})
+
+## 1. Why We Are Here
+Clarify the core value proposition of {prod} and drive measurable growth.
+
+## 2. Who We Are Talking To
+Founders, product leaders, and operations teams in {ind.title()}.
+
+## 3. Single Message (What)
+"**Simplify your workflow with {prod} and focus on what matters.**"
+
+## 4. Desired Feeling
+Clear, Trustworthy, Agile.
+
+## Action List
+- [ ] Copywriter headline sprint | Owner: Strategy & Copywriter | Due: {d7}
+- [ ] Key visual brief handoff | Owner: Strategy & Art Director | Due: {d10}""",
+            "marka-stratejisti": f"""# Brand Positioning Report: {prod}
+
+Industry: **{ind.title()}**
+Status: 🟢 Draft Ready
+
+## 4-Dimension Positioning Statement
+"For {ind.title()} teams tired of fragmented tools, {prod} is the focused workspace that brings every workflow together."
+
+## Action List
+- [ ] Tone-of-voice guide approval | Owner: Brand Strategist | Due: {d10}""",
+            "yaratici-direktor": f"""# Creative Concept Directions: {prod}
+
+Status: 🟢 Round 1 Review
+
+- **Variation 1:** "Cut Through the Noise"
+- **Variation 2:** "From Idea to Delivery in One Flow"
+- **Variation 3:** "The Power of Focused Teams"
+
+## Action List
+- [ ] Round 1 QC and presentation deck | Owner: Creative Director | Due: {d7}""",
+            "art-director": f"""# Art Director Design System & Key Visual Guide: {prod}
+
+Status: 🟢 Draft Ready
+
+## Color Palette
+- **Primary:** `#6c5ce7`
+- **Background:** `#0e1018`
+- **Accent:** `#34d399`
+
+## Directions
+- **Variation 1:** Retro dark terminal aesthetic
+- **Variation 2:** Minimalist editorial grid
+- **Variation 3:** High-contrast typography focus
+
+## Action List
+- [ ] Figma component library setup | Owner: Art Director | Due: {d10}""",
+            "yapimci": f"""# Producer Commercial Budget Plan: {prod}
+
+Status: 🟡 Proposal Stage
+
+| Phase | Estimate |
+|-------|----------|
+| Pre-Production | ${random.randint(8, 18) * 1000:,} |
+| Production | ${random.randint(25, 50) * 1000:,} |
+| Post-Production | ${random.randint(10, 22) * 1000:,} |
+
+## Action List
+- [ ] Casting and location shortlist | Owner: Producer & Creative | Due: {d7}""",
+            "performans-pazarlama": f"""# Performance Marketing Report: {prod}
+
+Status: 🟢 Active Optimization
+
+- **Impressions:** {random.randint(80, 250) * 1000:,}
+- **Clicks:** {random.randint(2000, 6500):,}
+- **ROAS:** {round(random.uniform(2.8, 5.2), 1)}x
+
+## Action List
+- [ ] Negative keyword cleanup | Owner: Performance Marketing | Due: {d7}""",
+            "seo": f"""# SEO Core Web Vitals Report: {prod}
+
+Status: 🟢 Healthy Baseline (Health: {random.randint(84, 98)}/100)
+
+- **LCP:** {round(random.uniform(1.4, 2.4), 2)}s
+- **CLS:** {round(random.uniform(0.01, 0.08), 3)}
+- **INP:** {random.randint(75, 190)}ms
+
+## Action List
+- [ ] Convert hero assets to WebP | Owner: Art Director & Frontend | Due: {d7}
+- [ ] Validate robots.txt and sitemap.xml | Owner: SEO | Due: {d10}""",
+            "e-posta-crm": f"""# Email / CRM Welcome Automation Sequence: {prod}
+
+Status: 🟢 Draft Ready
+
+- **Email 1 (T+0):** "Welcome to {prod}"
+- **Email 2 (T+2 days):** "Set up your first workflow in 3 minutes"
+- **Email 3 (T+5 days):** "Customer playbook and quick wins"
+
+## Action List
+- [ ] Import HTML templates into ESP | Owner: Email & CRM | Due: {d10}""",
+            "growth-hacker": f"""# Growth Hacker Experiment & A/B Test Plan: {prod}
+
+Status: 🟢 ICE Prioritization Complete
+
+| Experiment | Impact | Confidence | Ease | ICE |
+|------------|--------|------------|------|-----|
+| Simplify signup form | 8 | 9 | 9 | **648** |
+| Default annual billing toggle | 9 | 8 | 9 | **648** |
+| Add social proof strip | 7 | 7 | 8 | **392** |
+
+## Action List
+- [ ] Ship top 2 experiments | Owner: Growth & Engineering | Due: {d7}""",
+            "sosyal-medya": f"""# Social Media Content Calendar: {prod}
+
+Status: 🟢 Weekly Draft Ready
+
+- **Monday (LinkedIn):** Industry insight and pain-point breakdown
+- **Wednesday (X):** Step-by-step product walkthrough thread
+- **Friday (Instagram):** Short demo Reel
+
+## Action List
+- [ ] Visual and copy sign-off | Owner: Social Media | Due: {d7}""",
+            "icerik-stratejisti": f"""# Content Atomization & SEO Strategy Plan: {prod}
+
+Status: 🟢 Editorial Plan Ready
+
+1. **Cornerstone Guide:** 2,000-word authoritative article
+2. **LinkedIn Series:** 3 short derivative posts
+3. **Newsletter:** Weekly digest summary
+
+## Action List
+- [ ] Approve editorial calendar | Owner: Content Strategist | Due: {d10}""",
+            "influencer": f"""# Influencer Vetting & Budget Plan: {prod}
+
+Status: 🟡 Candidate Review
+
+- **Tier 1 (Niche Experts):** High-trust domain voices with strong engagement
+- **Tier 2 (Micro Creators):** Conversion-oriented short-form video partners
+
+## Action List
+- [ ] Send briefs and gather quotes | Owner: Influencer Lead | Due: {d10}""",
+            "medya-planlama": f"""# Media Planning Budget & Channel Mix: {prod}
+
+Total Budget: **$150,000**
+Status: 🟢 Allocation Draft Ready
+
+- **Digital Paid (LinkedIn & Google):** 60% ($90,000)
+- **Niche Newsletters & Sponsorships:** 25% ($37,500)
+- **Retargeting:** 15% ($22,500)
+
+## Action List
+- [ ] Ad account budget approval | Owner: Media Planner | Due: {d7}""",
+            "hesap-yoneticisi": f"""# Client Brief Intake Record: {prod}
+
+Prepared by: **Account Manager**
+
+## 5 Mandatory Questions
+1. Business goal: {{X}}
+2. Budget: ${{Y}}
+3. Timeline: {{Z}} weeks
+4. Success metric: {{KPI}}
+5. Decision maker: {{Owner}}
+
+## Action List
+- [ ] Internal kickoff meeting | Owner: Account Manager | Due: {d7}""",
+            "proje-yoneticisi": f"""# Project Management Plan & Roadmap: {prod}
+
+Project Owner: **Project Manager**
+Status: 🟢 On Track
+
+- **Phase 1:** Strategy & brief (Completed)
+- **Phase 2:** Design & prototype (In Progress)
+- **Phase 3:** Build & QA (Pending)
+
+## Action List
+- [ ] Weekly risk and milestone report | Owner: Project Manager | Due: {d7}""",
+            "musteri-basarisi": f"""# Customer Success Health Score Report: {prod}
+
+Status: 🟢 Healthy (Green Track)
+
+- **NPS:** {{X}}/10
+- **First Response Time (FRT):** {{X}} min
+- **Average Resolution Time:** {{X}} hours
+
+## Action List
+- [ ] Update FAQ and onboarding guide | Owner: Customer Success | Due: {d7}""",
+            "kriz-iletisimi": f"""# Crisis Communications Action Plan: {prod}
+
+Status: 🔴 Simulated Alert
+
+## Holding Statement
+"We are investigating an issue affecting {prod}. We will share regular updates until full resolution."
+
+## Action List
+- [ ] Technical post-mortem and PR sync | Owner: Crisis Comms & CTO | Due: {d7}""",
+            "pr": f"""# PR Press Release: {prod}
+
+Status: 🟢 Draft Ready
+
+## Summary (5W)
+**{prod}** announced its latest platform release on {datetime.now().strftime('%Y-%m-%d')} to help teams coordinate faster.
+
+## Action List
+- [ ] Media list and spokesperson briefing | Owner: PR | Due: {d7}""",
+            "analitik": f"""# Analytics Data Report: {prod}
+
+Status: 🟢 Data Taxonomy Ready
+
+## 3-Tier KPI Summary
+- **Tier 1 (North Star):** MAU: {{X}} / Target: {{Y}}
+- **Tier 2 (Health):** Activation: {{X}}% | Churn: {{Y}}%
+- **Tier 3 (Operational):** LinkedIn CTR: {{X}}%
+
+## Action List
+- [ ] Validate funnel tracking events | Owner: Analytics & CTO | Due: {d7}""",
+            "ceo-urun": f"""# CEO & Product Roadmap: {prod}
+
+Status: 🟢 Prioritization Complete
+
+| Feature | Reach | Impact | Confidence | Effort | RICE |
+|---------|-------|--------|------------|--------|------|
+| Automated Reporting | 800 | 3.0 | 80% | 3 | **640** |
+| Fast Onboarding | 1000 | 1.5 | 90% | 1 | **1350** |
+
+## Action List
+- [ ] Sprint 1 planning | Owner: CEO / Product & CTO | Due: {d7}""",
+            "cto": f"""# CTO Architecture Decision Record (ADR): {prod}
+
+Status: 🟢 Accepted (Type 2 Decision - Reversible)
+
+## Context & Decision
+Introduce a scalable caching and read-replica layer to handle rising traffic for {prod}.
+
+## Action List
+- [ ] Provision staging cluster | Owner: CTO & DevOps | Due: {d10}""",
+            "kurmay-baskani": f"""# Chief of Staff OKR Sync & Alignment Report: {prod}
+
+Status: 🟢 Aligned
+
+## Summary
+- Resolved cross-department budget and priority trade-offs around quarterly OKRs.
+
+## Action List
+- [ ] Update OKR tracking sheet | Owner: Chief of Staff | Due: {d7}""",
+            "istihbarat": f"""# Intelligence Competitor Analysis & Market Map: {prod}
+
+Industry: **{ind.title()}**
+
+## SWOT Summary
+- **Strengths:** Clean UX and modular automation
+- **Weaknesses:** Early brand awareness
+- **Opportunities:** Tool fatigue across teams
+- **Threats:** Bundled incumbent suites
+
+## Action List
+- [ ] Track competitor pricing and releases | Owner: Intelligence | Due: {d14}""",
+            "mudur": f"""# Agency Weekly Report & Manager Summary: {prod}
+
+Status: 🟢 Nominal Operations
+
+## Overview
+- All department workflows are active and synchronized.
+- No critical blockers reported.
+
+## Action List
+- [ ] Weekly agency sync meeting | Owner: Manager | Due: {d7}""",
+        }
+
+        if agent_slug in en_templates:
+            return en_templates[agent_slug]
+
+        clean_cmd = command if command else "/manager"
+        clean_task = task if task else "Department task"
+        return f"""# {agent_slug.replace('-', ' ').title()} Report: {prod}
+
+Active Command: `{clean_cmd}`
+
+## Task
+**"{clean_task}"** prepared following ADA Turbo standards.
+
+## Action List
+- [ ] Final review and approval | Owner: {agent_slug.replace('-', ' ').title()} | Due: {d10}"""
 
     def _generate_raw_output(self, agent_slug: str, name: str, command: str, task: str) -> str:
         ctx = self.extract_context(task, command)

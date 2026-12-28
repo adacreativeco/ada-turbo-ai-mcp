@@ -16,7 +16,16 @@ BANNED_BUZZWORDS = (
 )
 
 
-def evaluate_output(text: str, *, require_variations: bool = False, min_variations: int = 3) -> list[str]:
+TURKISH_DIACRITICS = set("çğıöşüÇĞİÖŞÜ")
+
+
+def evaluate_output(
+    text: str,
+    *,
+    lang: str = "tr",
+    require_variations: bool = False,
+    min_variations: int = 3,
+) -> list[str]:
     """Return a list of quality violations for a single agent output (empty = PASS)."""
     issues: list[str] = []
     if not text or not text.strip():
@@ -35,6 +44,13 @@ def evaluate_output(text: str, *, require_variations: bool = False, min_variatio
         if var_count < min_variations:
             issues.append(f"Expected >= {min_variations} variations, found {var_count}")
 
+    if lang == "en":
+        if "goodleştirme" in low:
+            issues.append("Corrupted translation artifact: 'Goodleştirme'")
+        leaked = [ln.strip()[:60] for ln in text.splitlines() if any(ch in TURKISH_DIACRITICS for ch in ln)]
+        if leaked:
+            issues.append(f"Turkish text leaked into EN output ({len(leaked)} line(s)): {leaked[0]}")
+
     return issues
 
 
@@ -49,6 +65,7 @@ def run_eval_suite() -> dict[str, Any]:
             out = wm.generate_agent_output(slug, slug, cmd, "Acme SaaS, B2B fintech", lang=lang)
             issues = evaluate_output(
                 out,
+                lang=lang,
                 require_variations=(cmd == "/copy"),
                 min_variations=3,
             )

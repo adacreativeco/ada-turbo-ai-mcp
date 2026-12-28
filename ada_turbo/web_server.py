@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
+from .catalog import COMMAND_TO_AGENT, COMMAND_TO_SLUG
 from .paths import ensure_utf8_stdio, get_assets_root, get_status_file, load_dotenv_if_present
 from .tools_engine import (
     audit_seo_url,
@@ -551,6 +552,11 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self._set_cors_headers()
+            self.end_headers()
+            return
         if path == "/api/events":
             self._handle_sse()
         elif path == "/api/status":
@@ -930,8 +936,9 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             if not user_prompt:
                 user_prompt = f"Görev: {gorev}" if lang == "tr" else f"Task: {gorev}"
 
-            agent_name = str(data.get("agent", "")).strip() or resolve_agent_name_from_slug(str(data.get("agentSlug", "")))
-            agent_slug = str(data.get("agentSlug", "")).strip()
+            agent_name, agent_slug = self._resolve_llm_agent(
+                wm, komut, str(data.get("agent", "")), str(data.get("agentSlug", ""))
+            )
 
             result = _call_llm_sync(
                 provider=provider,
@@ -997,8 +1004,9 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if not user_prompt:
             user_prompt = f"Görev: {gorev}" if lang == "tr" else f"Task: {gorev}"
 
-        agent_name = str(data.get("agent", "")).strip() or resolve_agent_name_from_slug(str(data.get("agentSlug", "")))
-        agent_slug = str(data.get("agentSlug", "")).strip()
+        agent_name, agent_slug = self._resolve_llm_agent(
+            wm, komut, str(data.get("agent", "")), str(data.get("agentSlug", ""))
+        )
 
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -1059,6 +1067,28 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 _emit({"type": "error", "error": str(exc)})
             except OSError:
                 pass
+
+    def _resolve_llm_agent(
+        self, wm: WorkflowManager, komut: str, raw_agent: str, raw_slug: str
+    ) -> tuple[str, str]:
+        """Infer canonical agent name and slug from command when caller omits them."""
+        agent_slug = raw_slug.strip()
+        agent_name = raw_agent.strip()
+        if (not agent_slug or not agent_name) and komut:
+            canonical_cmd, _, custom_path = wm.resolve_command_full(komut)
+            if custom_path is not None:
+                if not agent_slug:
+                    agent_slug = custom_path.stem.lower()
+                if not agent_name:
+                    agent_name = custom_path.stem.replace("-", " ").title()
+            elif canonical_cmd:
+                if not agent_slug:
+                    agent_slug = COMMAND_TO_SLUG.get(canonical_cmd, "")
+                if not agent_name:
+                    agent_name = COMMAND_TO_AGENT.get(canonical_cmd, "")
+        if not agent_name:
+            agent_name = resolve_agent_name_from_slug(agent_slug)
+        return agent_name, agent_slug
 
     def _handle_config(self) -> None:
         server_path = str((Path(__file__).resolve().parent.parent / "server.py"))

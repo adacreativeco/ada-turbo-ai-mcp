@@ -736,6 +736,8 @@ function updateUILanguage() {
     setTxt('btn-act-model', t.ai_engine);
     setTxt('btn-act-deliverables', t.deliverables);
     setTxt('btn-act-brand', t.brand_profile);
+    setTxt('btn-act-tools', t.tools_btn);
+    setTxt('tools-modal-title', t.tools_title);
 
     const connLabel = document.getElementById('conn-label');
     if (connLabel) {

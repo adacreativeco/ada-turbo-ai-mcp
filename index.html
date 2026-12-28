@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ADA Turbo v2.0 — Pixel Office</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0e12'/%3E%3Cpolygon points='16,5 28,26 4,26' fill='%23fbbf24'/%3E%3C/svg%3E">
 <meta name="description" content="ADA Creative Co. pixel office visualizer — 26 AI agency roles over MCP">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +37,8 @@
         <button id="btn-act-deliverables" onclick="openDeliverablesModal()" style="color:#34d399;border-color:#059669;">Çıktılar</button>
         <button id="btn-act-brand" onclick="openBrandModal()" style="color:#f472b6;border-color:#db2777;">Marka</button>
         <button id="btn-act-setup" onclick="openSetupModal()" style="color:#a855f7;border-color:#7c3aed;">Kurulum</button>
-        <button id="btn-act-model" onclick="openAIEngineModal()" style="grid-column:span 2;color:#fbbf24;border-color:#f59e0b;">⚡ Model</button>
+        <button id="btn-act-tools" onclick="openToolsModal()" style="color:#fb923c;border-color:#ea580c;">🔧 Araçlar</button>
+        <button id="btn-act-model" onclick="openAIEngineModal()" style="color:#fbbf24;border-color:#f59e0b;">⚡ Model</button>
     </div>
 </aside>
 
@@ -182,6 +184,7 @@
         <header class="terminal-header" style="display:flex;justify-content:space-between;align-items:center;">
             <span class="terminal-title" id="terminal-title-text">&gt; SYSTEM OUTPUT TERMINAL</span>
             <div style="display:flex;align-items:center;gap:6px;">
+                <button onclick="exportActiveTerminalWebhook()" class="sb-btn" style="color:#f472b6;border-color:#db2777;">Webhook</button>
                 <button onclick="downloadActiveTerminalMd()" class="sb-btn" style="color:#38bdf8;border-color:#0284c7;">⬇ .MD</button>
                 <button id="btn-terminal-live-ai" onclick="runTerminalLiveAI()" style="background:#059669;color:#fff;border:2px solid #34d399;font-family:'Press Start 2P',monospace;font-size:6px;padding:4px 8px;cursor:pointer;display:none;">⚡ AI</button>
                 <button class="terminal-close-btn" onclick="closeTerminal()">[ ESC / Kapat ]</button>
@@ -354,6 +357,45 @@
                     <div class="kanban-col-list" id="kcol-approved"></div>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ DETERMINISTIC TOOLS MODAL ============ -->
+<div id="tools-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
+    <div class="terminal-window crt-screen" style="max-width:900px;height:82vh;">
+        <div class="crt-glare"></div>
+        <header class="terminal-header">
+            <span class="terminal-title" id="tools-modal-title">&gt; DETERMINISTIC TOOLS — CFO / SEO / DOMAIN</span>
+            <button class="terminal-close-btn" onclick="closeToolsModal()">[ ESC / Kapat ]</button>
+        </header>
+        <div class="terminal-body" style="display:flex;flex-direction:column;height:calc(100% - 38px);padding:16px;gap:12px;overflow:hidden;">
+            <div style="display:flex;gap:8px;border-bottom:3px solid #484d5c;padding-bottom:8px;flex-wrap:wrap;">
+                <button onclick="switchToolsTab('cfo')" id="tab-tool-cfo" class="tool-tab-btn" style="background:#20222b;color:#fff;border:3px solid #484d5c;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">💰 CFO Calc</button>
+                <button onclick="switchToolsTab('seo')" id="tab-tool-seo" class="tool-tab-btn" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">🔍 SEO Audit</button>
+                <button onclick="switchToolsTab('domain')" id="tab-tool-domain" class="tool-tab-btn" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">💎 Domain DNS</button>
+            </div>
+            <div id="tool-panel-cfo" class="tool-panel" style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <select id="tool-cfo-mode" onchange="loadCfoPreset()" style="background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;padding:6px;">
+                        <option value="runway">runway</option>
+                        <option value="mrr">mrr</option>
+                        <option value="unit_economics">unit_economics</option>
+                        <option value="pnl">pnl</option>
+                    </select>
+                    <button onclick="runToolCfo()" class="sb-btn" style="color:#34d399;border-color:#059669;height:28px;">▶ Calculate</button>
+                </div>
+                <textarea id="tool-cfo-input" rows="4" style="background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:8px;resize:none;">{"cash_balance": 1200000, "monthly_revenue": 100000, "monthly_expenses": 200000}</textarea>
+            </div>
+            <div id="tool-panel-seo" class="tool-panel" style="display:none;gap:8px;align-items:center;">
+                <input type="url" id="tool-seo-url" placeholder="https://example.com" style="flex:1;background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:8px;">
+                <button onclick="runToolSeo()" class="sb-btn" style="color:#38bdf8;border-color:#0284c7;height:34px;">▶ Audit URL</button>
+            </div>
+            <div id="tool-panel-domain" class="tool-panel" style="display:none;gap:8px;align-items:center;">
+                <input type="text" id="tool-domain-names" placeholder="NovaPay, AdaFlow, Meridian" style="flex:1;background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:8px;">
+                <button onclick="runToolDomain()" class="sb-btn" style="color:#fbbf24;border-color:#f59e0b;height:34px;">▶ Check DNS</button>
+            </div>
+            <div id="tools-output" style="flex:1;overflow-y:auto;background:#050a05;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:12px;white-space:pre-wrap;">Select a tool and run a calculation or audit...</div>
         </div>
     </div>
 </div>

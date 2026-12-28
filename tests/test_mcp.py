@@ -207,6 +207,27 @@ class TestWorkflowAndMCP(unittest.TestCase):
                 body = res.read().decode("utf-8")
                 self.assertIn('"type": "delta"', body)
                 self.assertIn('"type": "done"', body)
+
+            # Regression: Playground omits agentSlug -> backend must infer Strateji Direktörü, not generic Ajan!
+            req_pg = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/llm-stream",
+                data=json.dumps({
+                    "provider": "builtin",
+                    "komut": "/strateji yaratici-brief",
+                    "gorev": "NovaPay launch",
+                    "lang": "en",
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_pg, timeout=5) as res:
+                self.assertEqual(res.status, 200)
+                pg_body = res.read().decode("utf-8")
+                self.assertIn("Creative Brief: NovaPay launch", pg_body)
+                self.assertNotIn("Ajan Raporu", pg_body)
+
+            # Regression: /favicon.ico returns 204 instead of 403
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/favicon.ico", timeout=5) as res:
+                self.assertEqual(res.status, 204)
         finally:
             httpd.shutdown()
             httpd.server_close()

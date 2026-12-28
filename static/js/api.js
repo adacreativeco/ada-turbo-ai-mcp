@@ -316,7 +316,8 @@ function openPlaygroundModal() {
     const modal = document.getElementById('playground-modal');
     if (modal) modal.style.display = 'flex';
     const select = document.getElementById('play-command');
-    if (select && select.children.length === 0) {
+    if (select && (select.children.length === 0 || select.dataset.lang !== currentLang)) {
+        select.dataset.lang = currentLang;
         if (demoMode) {
             populatePlaygroundFallback(select);
             return;
@@ -777,6 +778,122 @@ function exportDeliverableWebhook(id) {
         .catch(err => alert('Error: ' + err.message));
 }
 
+function exportActiveTerminalWebhook() {
+    if (!activeTerminalContext) return;
+    const url = prompt(currentLang === 'TR' ? 'Slack / Discord / HTTPS Webhook URL:' : 'Slack / Discord / HTTPS Webhook URL:');
+    if (!url) return;
+    const body = activeTerminalContext.deliverableId && !demoMode
+        ? { deliverableId: activeTerminalContext.deliverableId, webhookUrl: url }
+        : { title: `${activeTerminalContext.agentName} (${activeTerminalContext.command})`, markdown: activeTerminalContext.markdown || '', webhookUrl: url };
+    fetch('/api/export-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    })
+        .then(r => r.json())
+        .then(d => alert(d.sent ? '✔ Sent!' : ('Error: ' + (d.error || 'failed'))))
+        .catch(err => alert('Error: ' + err.message));
+}
+
+/* ---- Deterministic Tools Modal (CFO / SEO / Domain DNS) ---- */
+const CFO_PRESETS = {
+    runway: '{"cash_balance": 1200000, "monthly_revenue": 100000, "monthly_expenses": 200000}',
+    mrr: '{"start_mrr": 100000, "new_mrr": 20000, "expansion_mrr": 5000, "reactivation_mrr": 2000, "contraction_mrr": 1000, "churn_mrr": 3000}',
+    unit_economics: '{"arpu": 100, "gross_margin_pct": 80, "monthly_churn_pct": 2, "cac": 1000}',
+    pnl: '{"revenue": 500000, "cogs": 100000, "opex": 250000}'
+};
+
+function openToolsModal() {
+    const m = document.getElementById('tools-modal');
+    if (m) m.style.display = 'flex';
+}
+
+function closeToolsModal() {
+    const m = document.getElementById('tools-modal');
+    if (m) m.style.display = 'none';
+}
+
+function switchToolsTab(tab) {
+    document.querySelectorAll('.tool-tab-btn').forEach(b => {
+        b.style.background = '#0c0e12';
+        b.style.color = '#a0a6b5';
+        b.style.borderColor = '#1a1d2e';
+    });
+    const active = document.getElementById(`tab-tool-${tab}`);
+    if (active) {
+        active.style.background = '#20222b';
+        active.style.color = '#fff';
+        active.style.borderColor = '#484d5c';
+    }
+    document.querySelectorAll('.tool-panel').forEach(p => { p.style.display = 'none'; });
+    const panel = document.getElementById(`tool-panel-${tab}`);
+    if (panel) panel.style.display = 'flex';
+}
+
+function loadCfoPreset() {
+    const mode = document.getElementById('tool-cfo-mode').value;
+    document.getElementById('tool-cfo-input').value = CFO_PRESETS[mode] || CFO_PRESETS.runway;
+}
+
+function runToolCfo() {
+    const mode = document.getElementById('tool-cfo-mode').value;
+    const raw = document.getElementById('tool-cfo-input').value;
+    const out = document.getElementById('tools-output');
+    if (demoMode) {
+        out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` to use deterministic tools.';
+        return;
+    }
+    let data = raw;
+    try { data = JSON.parse(raw); } catch (_) { /* CSV fallback supported by backend */ }
+    out.textContent = 'Calculating...';
+    fetch('/api/tools/cfo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, data })
+    })
+        .then(r => r.json())
+        .then(d => { out.innerHTML = d.error ? `<span style="color:#ef4444">${escapeHtml(d.error)}</span>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
+        .catch(err => { out.textContent = 'Error: ' + err.message; });
+}
+
+function runToolSeo() {
+    const url = document.getElementById('tool-seo-url').value.trim();
+    const out = document.getElementById('tools-output');
+    if (!url) return;
+    if (demoMode) {
+        out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` for live SSRF-protected SEO audits.';
+        return;
+    }
+    out.textContent = 'Auditing URL...';
+    fetch('/api/tools/seo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+    })
+        .then(r => r.json())
+        .then(d => { out.innerHTML = d.error ? `<span style="color:#ef4444">${escapeHtml(d.error)}</span>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
+        .catch(err => { out.textContent = 'Error: ' + err.message; });
+}
+
+function runToolDomain() {
+    const names = document.getElementById('tool-domain-names').value.trim();
+    const out = document.getElementById('tools-output');
+    if (!names) return;
+    if (demoMode) {
+        out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` for live DNS domain checks.';
+        return;
+    }
+    out.textContent = 'Checking DNS...';
+    fetch('/api/tools/domain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ names })
+    })
+        .then(r => r.json())
+        .then(d => { out.innerHTML = d.error ? `<span style="color:#ef4444">${escapeHtml(d.error)}</span>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
+        .catch(err => { out.textContent = 'Error: ' + err.message; });
+}
+
 window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
         closeTerminal();
@@ -785,5 +902,6 @@ window.addEventListener('keydown', e => {
         closeAIEngineModal();
         closeBrandModal();
         closeDeliverablesModal();
+        closeToolsModal();
     }
 });
