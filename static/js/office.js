@@ -7,11 +7,16 @@ let activityLog = [];
 let searchListenerBound = false;
 let demoMode = false;
 
+const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const ICON_VOL_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+const ICON_VOL_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
 function toggleThemeMode() {
     const isDay = document.body.classList.toggle('theme-day');
     localStorage.setItem('ada_theme_day', isDay ? '1' : '0');
     const btn = document.getElementById('theme-btn');
-    if (btn) btn.textContent = isDay ? '☀️' : '🌙';
+    if (btn) btn.innerHTML = isDay ? ICON_SUN : ICON_MOON;
     if (window.ADAAudio) window.ADAAudio.playClick();
 }
 
@@ -20,7 +25,7 @@ function toggleSoundMode() {
     const on = window.ADAAudio.toggle();
     const btn = document.getElementById('sound-btn');
     if (btn) {
-        btn.textContent = on ? '🔊' : '🔇';
+        btn.innerHTML = on ? ICON_VOL_ON : ICON_VOL_OFF;
         btn.classList.toggle('is-on', on);
     }
 }
@@ -724,8 +729,8 @@ function updateUILanguage() {
         if (lbl) lbl.textContent = t.agents[a.slug] || a.name;
     });
 
-    setSel('#panel-left h1', t.brand_title);
-    setSel('#panel-left p', t.brand_subtitle);
+    setTxt('brand-title-text', t.brand_title);
+    setTxt('brand-subtitle-text', t.brand_subtitle);
     const search = document.getElementById('search-input');
     if (search) search.placeholder = t.search_placeholder;
 
@@ -737,37 +742,53 @@ function updateUILanguage() {
     setTxt('btn-act-deliverables', t.deliverables);
     setTxt('btn-act-brand', t.brand_profile);
     setTxt('btn-act-tools', t.tools_btn);
-    setTxt('tools-modal-title', t.tools_title);
 
-    const connLabel = document.getElementById('conn-label');
-    if (connLabel) {
-        connLabel.textContent = demoMode ? t.disconnected : (sseActive ? t.connected_sse : t.connected);
-    }
-
-    const rSections = document.querySelectorAll('#panel-right .rpanel-section');
-    if (rSections.length >= 2) {
-        const t1 = rSections[0].querySelector('.rpanel-title span:nth-child(1)');
-        const t2 = rSections[1].querySelector('.rpanel-title span:nth-child(1)');
-        if (t1) t1.textContent = t.active_agents;
-        if (t2) t2.textContent = t.activity_log;
-    }
-
+    setTxt('rpanel-active-title', t.active_agents);
+    setTxt('rpanel-log-title', t.activity_log);
     setTxt('no-active', t.no_active_agents);
     setTxt('no-logs', t.no_activity);
-    document.querySelectorAll('.terminal-close-btn').forEach(btn => btn.textContent = t.close_modal);
-    setSel('#playground-modal .terminal-title', t.playground_title);
-    setSel('#setup-modal .terminal-title', t.setup_title);
+
+    setTxt('playground-modal-title', t.playground_title);
+    setTxt('pg-label-cmd', t.pg_label_cmd);
+    setTxt('pg-label-task', t.pg_label_task);
+    setTxt('pg-label-out', t.pg_label_out);
+    const pt = document.getElementById('play-task');
+    if (pt) pt.placeholder = t.pg_placeholder;
+    const pgOut = document.getElementById('playground-output');
+    if (pgOut && (pgOut.textContent.includes('Workflow çıktısı') || pgOut.textContent.includes('Workflow or live AI'))) {
+        pgOut.textContent = t.playground_output_placeholder;
+    }
+
+    setTxt('setup-modal-title', t.setup_title);
+    setTxt('btn-setup-uvx', t.setup_uvx);
+    setTxt('btn-setup-local', t.setup_local);
+    document.querySelectorAll('.code-copy-btn').forEach(b => b.textContent = t.copy);
+
     setTxt('ai-modal-title', t.ai_modal_title);
     setTxt('ai-desc-text', t.ai_desc);
     setTxt('brand-modal-title', t.brand_title_modal);
     setTxt('brand-desc-text', t.brand_desc);
     setTxt('btn-save-brand', t.save_brand);
     setTxt('deliverables-modal-title', t.deliverables_title);
+    setTxt('ktitle-draft', t.col_draft);
+    setTxt('ktitle-qc', t.col_qc);
+    setTxt('ktitle-approved', t.col_approved);
+
+    setTxt('tools-modal-title', t.tools_title);
+    setTxt('tab-tool-cfo', t.tool_cfo);
+    setTxt('tab-tool-seo', t.tool_seo);
+    setTxt('tab-tool-domain', t.tool_domain);
+    setTxt('btn-tool-cfo-run', t.tool_run_cfo);
+    setTxt('btn-tool-seo-run', t.tool_run_seo);
+    setTxt('btn-tool-domain-run', t.tool_run_domain);
+
     setTxt('btn-run-workflow', t.generate_workflow);
     setTxt('btn-run-pipeline', t.run_pipeline);
     setTxt('btn-run-live-ai', t.run_live_ai);
     setTxt('btn-terminal-live-ai', t.live_terminal_ai);
+    setTxt('btn-term-download', t.download_md);
     setTxt('btn-copy-playground', t.copy);
+    setTxt('btn-toggle-key', t.show_key);
     setTxt('tab-ai-builtin', t.ai_tab_builtin);
     setTxt('tab-ai-gemini', t.ai_tab_gemini);
     setTxt('tab-ai-openai', t.ai_tab_openai);
@@ -777,9 +798,15 @@ function updateUILanguage() {
     setTxt('ai-presets-label', t.ai_presets_label);
     setTxt('btn-save-ai', t.save_ai);
     setTxt('lang-btn', currentLang);
+    document.querySelectorAll('.terminal-close-btn').forEach(btn => btn.textContent = t.close_modal);
+
+    const connLabel = document.getElementById('conn-label');
+    if (connLabel) {
+        connLabel.textContent = demoMode ? t.disconnected : (sseActive ? t.connected_sse : t.connected);
+    }
 
     const infoBuiltin = document.getElementById('ai-info-builtin');
-    if (infoBuiltin) infoBuiltin.innerHTML = t.ai_info_builtin;
+    if (infoBuiltin) infoBuiltin.textContent = t.ai_info_builtin;
 
     updateAIStatusBadge();
     buildLeftPanel();
@@ -796,11 +823,11 @@ window.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('ada_theme_day') === '1') {
         document.body.classList.add('theme-day');
         const btn = document.getElementById('theme-btn');
-        if (btn) btn.textContent = '☀️';
+        if (btn) btn.innerHTML = ICON_SUN;
     }
     if (window.ADAAudio && window.ADAAudio.isEnabled()) {
         const sBtn = document.getElementById('sound-btn');
-        if (sBtn) { sBtn.textContent = '🔊'; sBtn.classList.add('is-on'); }
+        if (sBtn) { sBtn.innerHTML = ICON_VOL_ON; sBtn.classList.add('is-on'); }
     }
     createStars(60);
     createDesks();

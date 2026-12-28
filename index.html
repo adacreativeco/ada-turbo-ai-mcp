@@ -3,67 +3,100 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADA Turbo v2.0 — Pixel Office</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0e12'/%3E%3Cpolygon points='16,5 28,26 4,26' fill='%23fbbf24'/%3E%3C/svg%3E">
-<meta name="description" content="ADA Creative Co. pixel office visualizer — 26 AI agency roles over MCP">
+<title>ADA Turbo — Pixel Office</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312151d'/%3E%3Cpolygon points='16,6 27,25 5,25' fill='%23f59e0b'/%3E%3C/svg%3E">
+<meta name="description" content="ADA Creative Co. agency operating system — 26 AI roles over MCP with Pixel Office visualizer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="static/css/main.css">
 </head>
 <body>
 <div id="app">
     <div id="stars-layer"></div>
 
-<!-- ============ LEFT PANEL ============ -->
+<!-- ============ LEFT SIDEBAR ============ -->
 <aside id="panel-left">
-    <div class="panel-brand panel-plate">
-        <div class="panel-brand-icon">▲</div>
-        <div>
-            <h1>ADA Turbo</h1>
-            <p>Pixel Office v2</p>
+    <div class="panel-brand">
+        <div class="panel-brand-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12,3 22,20 2,20"/></svg>
+        </div>
+        <div class="panel-brand-meta">
+            <h1><span id="brand-title-text">ADA Turbo</span> <span class="version-pill">v2.0.1</span></h1>
+            <p id="brand-subtitle-text">Agency OS</p>
         </div>
     </div>
-    <div class="panel-search panel-plate">
-        <input type="search" id="search-input" placeholder="Ajan ara…">
+
+    <div class="panel-search">
+        <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="search-input" placeholder="Ajan ara...">
     </div>
+
     <div class="dept-list" id="dept-list"></div>
-    <div class="panel-actions panel-plate">
+
+    <div class="panel-actions">
         <button id="btn-act-callall" onclick="triggerAllWorking()">Tümünü Çağır</button>
         <button id="btn-act-dismissall" onclick="dismissAllWorking()">Serbest Bırak</button>
     </div>
-    <div class="panel-actions-grid panel-plate">
-        <button id="btn-act-playground" onclick="openPlaygroundModal()" style="color:#38bdf8;border-color:#0284c7;">Playground</button>
-        <button id="btn-act-deliverables" onclick="openDeliverablesModal()" style="color:#34d399;border-color:#059669;">Çıktılar</button>
-        <button id="btn-act-brand" onclick="openBrandModal()" style="color:#f472b6;border-color:#db2777;">Marka</button>
-        <button id="btn-act-setup" onclick="openSetupModal()" style="color:#a855f7;border-color:#7c3aed;">Kurulum</button>
-        <button id="btn-act-tools" onclick="openToolsModal()" style="color:#fb923c;border-color:#ea580c;">🔧 Araçlar</button>
-        <button id="btn-act-model" onclick="openAIEngineModal()" style="color:#fbbf24;border-color:#f59e0b;">⚡ Model</button>
+
+    <div class="panel-actions-grid">
+        <button class="dock-btn" onclick="openPlaygroundModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span id="btn-act-playground">Playground</span>
+        </button>
+        <button class="dock-btn" onclick="openDeliverablesModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg>
+            <span id="btn-act-deliverables">Çıktılar</span>
+        </button>
+        <button class="dock-btn" onclick="openToolsModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <span id="btn-act-tools">Araçlar</span>
+        </button>
+        <button class="dock-btn" onclick="openBrandModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span id="btn-act-brand">Marka</span>
+        </button>
+        <button class="dock-btn" onclick="openSetupModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+            <span id="btn-act-setup">Kurulum</span>
+        </button>
+        <button class="dock-btn" onclick="openAIEngineModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span id="btn-act-model">Model</span>
+        </button>
     </div>
 </aside>
 
-<!-- ============ CENTER: OFFICE ============ -->
+<!-- ============ CENTER: PIXEL OFFICE WORKSPACE ============ -->
 <main id="viewport">
-    <div id="status-bar" class="panel-plate" style="display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 8px;gap:6px;">
-        <div style="display:flex;align-items:center;gap:6px;">
-            <button class="sb-btn" onclick="toggleLeftPanel()" title="Left Panel">☰</button>
+    <div id="status-bar">
+        <div class="sb-group">
+            <button class="sb-btn" onclick="toggleLeftPanel()" title="Toggle sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
             <div class="conn-indicator">
                 <span class="conn-dot" id="conn-dot"></span>
                 <span id="conn-label">Bağlı</span>
             </div>
             <span class="demo-pill" id="demo-pill">DEMO</span>
-            <span class="sep"></span>
-            <span id="active-badge">Aktif: 0</span>
+            <span class="sb-pill" id="active-badge">Aktif: 0</span>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-            <button onclick="openAIEngineModal()" id="btn-ai-status" class="sb-btn" style="color:#fbbf24;border-color:#f59e0b;">⚡ AI: DAHİLİ</button>
-            <button id="sound-btn" class="sb-btn" onclick="toggleSoundMode()" title="8-bit Sound">🔇</button>
-            <button id="theme-btn" class="sb-btn" onclick="toggleThemeMode()" title="Day / Night">🌙</button>
+        <div class="sb-group">
+            <button onclick="openAIEngineModal()" id="btn-ai-status" class="sb-btn">AI: DAHİLİ</button>
+            <button id="sound-btn" class="sb-btn" onclick="toggleSoundMode()" title="Audio cues">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <button id="theme-btn" class="sb-btn" onclick="toggleThemeMode()" title="Backdrop theme">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
             <span id="clock"></span>
-            <button onclick="toggleLanguage()" id="lang-btn" class="sb-btn" style="color:#38bdf8;">TR</button>
-            <button class="sb-btn" onclick="toggleRightPanel()" title="Right Panel">◧</button>
+            <button onclick="toggleLanguage()" id="lang-btn" class="sb-btn">TR</button>
+            <button class="sb-btn" onclick="toggleRightPanel()" title="Toggle activity panel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            </button>
         </div>
     </div>
+
     <div id="office-container">
         <div id="office-map">
             <div class="outer-wall-left"></div>
@@ -92,7 +125,7 @@
                 <div class="room-wall"><div class="window" style="left:16px"></div><div class="window" style="left:48px"></div><div class="zone-frame" style="left:320px"></div></div>
                 <div class="room-floor"><div class="furniture chessboard-table" style="left:580px;top:15px"><div class="mini-chessboard"></div></div></div>
                 <div class="corner-plant bottom-left"><svg viewBox="0 0 16 20" width="16" height="20" style="image-rendering:pixelated"><rect x="5" y="14" width="6" height="6" fill="#8e5a32" stroke="#4a2e1b" stroke-width="1"/><rect x="7" y="10" width="2" height="4" fill="#2d7f35"/><rect x="4" y="6" width="8" height="4" fill="#2d7f35"/><rect x="3" y="2" width="10" height="4" fill="#44b74f"/><rect x="5" y="14" width="1" height="6" fill="#a06b43"/><rect x="10" y="14" width="1" height="6" fill="#6d411f"/></svg></div>
-                <span class="zone-label" id="label-floor-0" style="top:8px;left:350px">Strateji &amp; Marka</span>
+                <span class="zone-label" id="label-floor-0" style="top:10px;left:96px">Strateji &amp; Marka</span>
             </div>
             <div class="door" style="top:120px;--d-color:var(--c-strategy);--d-border-color:#755ec5"></div>
 
@@ -101,7 +134,7 @@
                 <div class="room-wall"><div class="window" style="left:16px"></div><div class="window" style="left:48px"></div><div class="zone-frame" style="left:320px;background:#e08ba6"></div></div>
                 <div class="room-floor"><div class="furniture easel" style="left:50px;top:10px"><div class="easel-paint"></div></div></div>
                 <div class="corner-plant bottom-left"><svg viewBox="0 0 16 20" width="16" height="20" style="image-rendering:pixelated"><rect x="5" y="14" width="6" height="6" fill="#8e5a32" stroke="#4a2e1b" stroke-width="1"/><rect x="7" y="10" width="2" height="4" fill="#2d7f35"/><rect x="4" y="6" width="8" height="4" fill="#2d7f35"/><rect x="3" y="2" width="10" height="4" fill="#44b74f"/><rect x="5" y="14" width="1" height="6" fill="#a06b43"/><rect x="10" y="14" width="1" height="6" fill="#6d411f"/></svg></div>
-                <span class="zone-label" id="label-floor-1" style="top:8px;left:350px">Yaratıcı Ekip</span>
+                <span class="zone-label" id="label-floor-1" style="top:10px;left:96px">Yaratıcı Ekip</span>
             </div>
             <div class="door" style="top:280px;--d-color:var(--c-creative);--d-border-color:#c75691"></div>
 
@@ -110,7 +143,7 @@
                 <div class="room-wall"><div class="window" style="left:16px"></div><div class="window" style="left:48px"></div><div class="whiteboard" style="left:320px"></div></div>
                 <div class="room-floor"></div>
                 <div class="corner-plant bottom-left"><svg viewBox="0 0 16 20" width="16" height="20" style="image-rendering:pixelated"><rect x="5" y="14" width="6" height="6" fill="#8e5a32" stroke="#4a2e1b" stroke-width="1"/><rect x="7" y="10" width="2" height="4" fill="#2d7f35"/><rect x="4" y="6" width="8" height="4" fill="#2d7f35"/><rect x="3" y="2" width="10" height="4" fill="#44b74f"/><rect x="5" y="14" width="1" height="6" fill="#a06b43"/><rect x="10" y="14" width="1" height="6" fill="#6d411f"/></svg></div>
-                <span class="zone-label" id="label-floor-2" style="top:8px;left:380px;color:#4a2e1b">Toplantı Odası</span>
+                <span class="zone-label" id="label-floor-2" style="top:10px;left:96px">Toplantı Odası</span>
             </div>
             <div class="door" style="top:440px;--d-color:#787882;--d-border-color:#54545c"></div>
 
@@ -119,7 +152,7 @@
                 <div class="room-wall"><div class="window" style="left:16px"></div><div class="window" style="left:48px"></div><div class="whiteboard" style="left:320px"></div></div>
                 <div class="room-floor"><div class="wall-speaker" style="left:4px;top:10px"></div></div>
                 <div class="corner-plant bottom-left"><svg viewBox="0 0 16 20" width="16" height="20" style="image-rendering:pixelated"><rect x="5" y="14" width="6" height="6" fill="#8e5a32" stroke="#4a2e1b" stroke-width="1"/><rect x="7" y="10" width="2" height="4" fill="#2d7f35"/><rect x="4" y="6" width="8" height="4" fill="#2d7f35"/><rect x="3" y="2" width="10" height="4" fill="#44b74f"/><rect x="5" y="14" width="1" height="6" fill="#a06b43"/><rect x="10" y="14" width="1" height="6" fill="#6d411f"/></svg></div>
-                <span class="zone-label" id="label-floor-3" style="top:8px;left:380px">Pazarlama &amp; Büyüme</span>
+                <span class="zone-label" id="label-floor-3" style="top:10px;left:96px">Pazarlama &amp; Büyüme</span>
             </div>
             <div class="door" style="top:600px;--d-color:var(--c-marketing);--d-border-color:#1eb37a"></div>
 
@@ -128,7 +161,7 @@
                 <div class="room-wall"><div class="window" style="left:16px"></div><div class="window" style="left:48px"></div><div class="zone-frame" style="left:320px"></div><div class="wall-siren" style="right:30px"></div></div>
                 <div class="room-floor"><div class="wall-speaker" style="left:4px;top:10px"></div></div>
                 <div class="corner-plant bottom-left"><svg viewBox="0 0 16 20" width="16" height="20" style="image-rendering:pixelated"><rect x="5" y="14" width="6" height="6" fill="#8e5a32" stroke="#4a2e1b" stroke-width="1"/><rect x="7" y="10" width="2" height="4" fill="#2d7f35"/><rect x="4" y="6" width="8" height="4" fill="#2d7f35"/><rect x="3" y="2" width="10" height="4" fill="#44b74f"/><rect x="5" y="14" width="1" height="6" fill="#a06b43"/><rect x="10" y="14" width="1" height="6" fill="#6d411f"/></svg></div>
-                <span class="zone-label" id="label-floor-4" style="top:8px;left:350px">Müşteri &amp; Operasyon</span>
+                <span class="zone-label" id="label-floor-4" style="top:10px;left:96px">Müşteri &amp; Operasyon</span>
             </div>
             <div class="door" style="top:760px;--d-color:var(--c-ops);--d-border-color:#c79516"></div>
 
@@ -137,7 +170,7 @@
                 <div class="room-wall"><div class="window" style="left:16px"></div><div class="window" style="left:48px"></div><div class="whiteboard" style="left:320px"></div></div>
                 <div class="room-floor"><div class="furniture server-rack" style="left:20px;top:10px"></div><div class="furniture safe-locker" style="right:20px;top:10px"></div></div>
                 <div class="corner-plant bottom-left"><svg viewBox="0 0 16 20" width="16" height="20" style="image-rendering:pixelated"><rect x="5" y="14" width="6" height="6" fill="#8e5a32" stroke="#4a2e1b" stroke-width="1"/><rect x="7" y="10" width="2" height="4" fill="#2d7f35"/><rect x="4" y="6" width="8" height="4" fill="#2d7f35"/><rect x="3" y="2" width="10" height="4" fill="#44b74f"/><rect x="5" y="14" width="1" height="6" fill="#a06b43"/><rect x="10" y="14" width="1" height="6" fill="#6d411f"/></svg></div>
-                <span class="zone-label" id="label-floor-5" style="top:8px;left:380px">Teknik &amp; Analitik</span>
+                <span class="zone-label" id="label-floor-5" style="top:10px;left:96px">Teknik &amp; Analitik</span>
             </div>
             <div class="door" style="top:920px;--d-color:var(--c-tech);--d-border-color:#3e84db"></div>
 
@@ -146,214 +179,220 @@
             </div>
         </div>
     </div>
-    <div id="console-ledge">
-        <div class="hazard-stripe"></div>
-        <div class="ledge-label">[ ADA TURBO v2.0 — commercial license: getadaai.com ]</div>
-    </div>
+
+    <footer id="console-ledge">
+        <span>ADA Creative Co. · 26 AI Roles · MCP v2</span>
+        <span>Commercial use: <a href="https://getadaai.com" target="_blank" rel="noopener">getadaai.com</a></span>
+    </footer>
 </main>
 
 <!-- ============ RIGHT PANEL ============ -->
 <aside id="panel-right">
     <div class="rpanel-section">
-        <div class="rpanel-title panel-plate">
-            <span>Aktif Ajanlar</span>
+        <div class="rpanel-title">
+            <span id="rpanel-active-title">Aktif Ajanlar</span>
             <span id="active-count-r">0</span>
         </div>
-        <div id="active-list" class="crt-screen">
-            <div class="crt-glare"></div>
+        <div id="active-list">
             <div class="empty-state" id="no-active">Çalışan ajan yok</div>
         </div>
     </div>
-    <div class="rpanel-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
-        <div class="rpanel-title panel-plate">
-            <span>Aktivite Günlüğü</span>
+    <div class="rpanel-section rpanel-section-log">
+        <div class="rpanel-title">
+            <span id="rpanel-log-title">Aktivite Günlüğü</span>
             <span class="hdd-led" id="hdd-led"></span>
         </div>
-        <div id="log-list" class="crt-screen">
-            <div class="crt-glare"></div>
+        <div id="log-list">
             <div class="empty-state" id="no-logs">Henüz aktivite yok</div>
         </div>
     </div>
 </aside>
 </div>
 
-<!-- ============ TERMINAL MODAL ============ -->
-<div id="terminal-modal">
-    <div class="terminal-window crt-screen">
-        <div class="crt-glare"></div>
-        <header class="terminal-header" style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="terminal-title" id="terminal-title-text">&gt; SYSTEM OUTPUT TERMINAL</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-                <button onclick="exportActiveTerminalWebhook()" class="sb-btn" style="color:#f472b6;border-color:#db2777;">Webhook</button>
-                <button onclick="downloadActiveTerminalMd()" class="sb-btn" style="color:#38bdf8;border-color:#0284c7;">⬇ .MD</button>
-                <button id="btn-terminal-live-ai" onclick="runTerminalLiveAI()" style="background:#059669;color:#fff;border:2px solid #34d399;font-family:'Press Start 2P',monospace;font-size:6px;padding:4px 8px;cursor:pointer;display:none;">⚡ AI</button>
-                <button class="terminal-close-btn" onclick="closeTerminal()">[ ESC / Kapat ]</button>
+<!-- ============ OUTPUT TERMINAL MODAL ============ -->
+<div id="terminal-modal" class="modal-backdrop">
+    <div class="studio-modal">
+        <header class="modal-header">
+            <span class="modal-title" id="terminal-title-text">Çıktı Önizleme</span>
+            <div class="modal-header-actions">
+                <button onclick="exportActiveTerminalWebhook()" class="btn-secondary" id="btn-term-webhook">Webhook</button>
+                <button onclick="downloadActiveTerminalMd()" class="btn-secondary" id="btn-term-download">.md İndir</button>
+                <button id="btn-terminal-live-ai" onclick="runTerminalLiveAI()" class="btn-primary" style="display:none;padding:6px 12px;font-size:11.5px;">Canlı AI</button>
+                <button class="modal-close terminal-close-btn" onclick="closeTerminal()">ESC</button>
             </div>
         </header>
-        <div class="terminal-body" id="terminal-output"></div>
-        <div id="terminal-usage-bar" class="usage-bar" style="padding:4px 14px;background:#0a0d12;"></div>
+        <div class="modal-body">
+            <div class="output-surface md-output" id="terminal-output"></div>
+        </div>
+        <div id="terminal-usage-bar" class="usage-bar"></div>
     </div>
 </div>
 
 <!-- ============ PLAYGROUND MODAL ============ -->
-<div id="playground-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
-    <div class="terminal-window crt-screen" style="max-width:960px;height:86vh;">
-        <div class="crt-glare"></div>
-        <header class="terminal-header">
-            <span class="terminal-title">&gt; SYSTEM PLAYGROUND — WORKFLOW, PIPELINE &amp; AI</span>
-            <button class="terminal-close-btn" onclick="closePlaygroundModal()">[ ESC / Kapat ]</button>
+<div id="playground-modal" class="modal-backdrop">
+    <div class="studio-modal wide">
+        <header class="modal-header">
+            <span class="modal-title" id="playground-modal-title">Playground</span>
+            <button class="modal-close terminal-close-btn" onclick="closePlaygroundModal()">ESC</button>
         </header>
-        <div class="terminal-body" style="display:flex;gap:16px;height:calc(100% - 38px);overflow:hidden;padding:16px;">
-            <div style="flex:1;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,0.01);border:3px solid #1f2330;padding:14px;">
-                <label style="font-family:'Press Start 2P',monospace;font-size:7px;color:#ffb000;">[ 1. SELECT COMMAND / PIPELINE ]</label>
-                <select id="play-command" style="background:#0c0e12;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;font-weight:bold;padding:10px;outline:none;"></select>
-                <label style="font-family:'Press Start 2P',monospace;font-size:7px;color:#ffb000;">[ 2. ENTER TASK CONTEXT ]</label>
-                <textarea id="play-task" placeholder="Proje / müşteri detayları..." style="background:#0c0e12;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:10px;outline:none;resize:none;flex:1;"></textarea>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                    <button id="btn-run-workflow" onclick="runPlaygroundWorkflow()" style="background:#5b21b6;color:#fff;border:3px solid #000;font-family:'Press Start 2P',monospace;font-size:6px;padding:10px 4px;cursor:pointer;">WORKFLOW ÜRET</button>
-                    <button id="btn-run-pipeline" onclick="runPlaygroundPipeline()" style="background:#0369a1;color:#fff;border:3px solid #000;font-family:'Press Start 2P',monospace;font-size:6px;padding:10px 4px;cursor:pointer;">▶ PIPELINE</button>
-                    <button id="btn-run-live-ai" onclick="runPlaygroundLiveAI()" style="grid-column:span 2;background:#059669;color:#fff;border:3px solid #000;font-family:'Press Start 2P',monospace;font-size:7px;padding:12px 6px;cursor:pointer;">⚡ CANLI AI (STREAM)</button>
+        <div class="modal-body modal-body-split">
+            <div class="modal-pane modal-pane-left">
+                <div class="form-field">
+                    <label class="field-label" id="pg-label-cmd">Komut veya Pipeline</label>
+                    <select id="play-command" class="studio-select"></select>
                 </div>
+                <div class="form-field" style="flex:1;min-height:0;">
+                    <label class="field-label" id="pg-label-task">Görev Bağlamı</label>
+                    <textarea id="play-task" class="studio-textarea" style="flex:1;" placeholder="Proje / müşteri detayları..."></textarea>
+                </div>
+                <div class="btn-grid-2">
+                    <button id="btn-run-workflow" onclick="runPlaygroundWorkflow()" class="btn-secondary">Workflow Üret</button>
+                    <button id="btn-run-pipeline" onclick="runPlaygroundPipeline()" class="btn-secondary">Pipeline Başlat</button>
+                </div>
+                <button id="btn-run-live-ai" onclick="runPlaygroundLiveAI()" class="btn-primary">Canlı AI Çalıştır</button>
             </div>
-            <div style="flex:1.25;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,0.01);border:3px solid #1f2330;padding:14px;overflow:hidden;">
+            <div class="modal-pane modal-pane-right">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-family:'Press Start 2P',monospace;font-size:7px;color:#ffb000;">[ STREAMED OUTPUT ]</span>
-                    <button id="btn-copy-playground" onclick="copyPlaygroundOutput()" style="background:#1f2330;color:#c8cad0;border:2px solid #484d5c;font-family:monospace;font-size:11px;padding:4px 8px;cursor:pointer;">Kopyala</button>
+                    <span class="field-label" id="pg-label-out">Çıktı</span>
+                    <button id="btn-copy-playground" onclick="copyPlaygroundOutput()" class="btn-secondary" style="padding:5px 10px;font-size:11px;">Kopyala</button>
                 </div>
-                <div id="playground-output" style="flex:1;overflow-y:auto;background:#050a05;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:12px;white-space:pre-wrap;">Workflow çıktısı burada görüntülenecektir...</div>
-                <div id="playground-usage-bar" class="usage-bar"></div>
+                <div id="playground-output" class="output-surface">Workflow çıktısı burada görüntülenecektir...</div>
+                <div id="playground-usage-bar" class="pane-usage"></div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ============ SETUP MODAL ============ -->
-<div id="setup-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
-    <div class="terminal-window crt-screen" style="max-width:860px;height:82vh;">
-        <div class="crt-glare"></div>
-        <header class="terminal-header">
-            <span class="terminal-title">&gt; SYSTEM SETUP WIZARD — IDE CONFIGS</span>
-            <button class="terminal-close-btn" onclick="closeSetupModal()">[ ESC / Kapat ]</button>
+<!-- ============ SETUP WIZARD MODAL ============ -->
+<div id="setup-modal" class="modal-backdrop">
+    <div class="studio-modal">
+        <header class="modal-header">
+            <span class="modal-title" id="setup-modal-title">IDE Kurulumu</span>
+            <button class="modal-close terminal-close-btn" onclick="closeSetupModal()">ESC</button>
         </header>
-        <div class="terminal-body" style="display:flex;flex-direction:column;height:calc(100% - 38px);padding:18px;gap:12px;">
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <button id="btn-setup-uvx" onclick="switchSetupMode('uvx')" class="sb-btn" style="border-color:#34d399;color:#34d399;">★ uvx (Recommended)</button>
-                <button id="btn-setup-local" onclick="switchSetupMode('local')" class="sb-btn">Local Python</button>
+        <div class="modal-body">
+            <div class="btn-row">
+                <button id="btn-setup-uvx" onclick="switchSetupMode('uvx')" class="btn-secondary is-selected">uvx (Önerilen)</button>
+                <button id="btn-setup-local" onclick="switchSetupMode('local')" class="btn-secondary">Yerel Python</button>
             </div>
-            <div style="display:flex;gap:8px;border-bottom:3px solid #484d5c;padding-bottom:8px;flex-wrap:wrap;">
-                <button onclick="switchSetupTab('setup-antigravity')" class="setup-tab-btn active" id="tab-setup-antigravity" style="background:#20222b;color:#fff;border:3px solid #484d5c;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">Antigravity</button>
-                <button onclick="switchSetupTab('setup-cursor')" class="setup-tab-btn" id="tab-setup-cursor" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">Cursor</button>
-                <button onclick="switchSetupTab('setup-claudedesktop')" class="setup-tab-btn" id="tab-setup-claudedesktop" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">Claude Desktop</button>
-                <button onclick="switchSetupTab('setup-claudecode')" class="setup-tab-btn" id="tab-setup-claudecode" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">Claude Code</button>
+            <div class="tab-bar">
+                <button onclick="switchSetupTab('setup-antigravity')" class="tab-btn setup-tab-btn active" id="tab-setup-antigravity">Antigravity</button>
+                <button onclick="switchSetupTab('setup-cursor')" class="tab-btn setup-tab-btn" id="tab-setup-cursor">Cursor</button>
+                <button onclick="switchSetupTab('setup-claudedesktop')" class="tab-btn setup-tab-btn" id="tab-setup-claudedesktop">Claude Desktop</button>
+                <button onclick="switchSetupTab('setup-claudecode')" class="tab-btn setup-tab-btn" id="tab-setup-claudecode">Claude Code</button>
             </div>
-            <div style="flex:1;position:relative;overflow:hidden;">
-                <div id="setup-antigravity-content" class="setup-tab-content" style="display:flex;flex-direction:column;height:100%;">
-                    <pre style="flex:1;overflow:auto;background:#0c0e12;border:3px solid #484d5c;padding:12px;"><code id="code-antigravity" style="color:#39ff14;font-size:12px;"></code></pre>
-                    <button onclick="copySetupCode('code-antigravity')" style="position:absolute;top:8px;right:8px;" class="sb-btn">Copy</button>
-                </div>
-                <div id="setup-cursor-content" class="setup-tab-content" style="display:none;flex-direction:column;height:100%;">
-                    <pre style="flex:1;overflow:auto;background:#0c0e12;border:3px solid #484d5c;padding:12px;"><code id="code-cursor" style="color:#39ff14;font-size:12px;"></code></pre>
-                    <button onclick="copySetupCode('code-cursor')" style="position:absolute;top:8px;right:8px;" class="sb-btn">Copy</button>
-                </div>
-                <div id="setup-claudedesktop-content" class="setup-tab-content" style="display:none;flex-direction:column;height:100%;">
-                    <pre style="flex:1;overflow:auto;background:#0c0e12;border:3px solid #484d5c;padding:12px;"><code id="code-claudedesktop" style="color:#39ff14;font-size:12px;"></code></pre>
-                    <button onclick="copySetupCode('code-claudedesktop')" style="position:absolute;top:8px;right:8px;" class="sb-btn">Copy</button>
-                </div>
-                <div id="setup-claudecode-content" class="setup-tab-content" style="display:none;flex-direction:column;height:100%;">
-                    <pre style="flex:1;overflow:auto;background:#0c0e12;border:3px solid #484d5c;padding:12px;"><code id="code-claudecode" style="color:#39ff14;font-size:12px;"></code></pre>
-                    <button onclick="copySetupCode('code-claudecode')" style="position:absolute;top:8px;right:8px;" class="sb-btn">Copy</button>
-                </div>
+            <div id="setup-antigravity-content" class="setup-tab-content code-box" style="display:flex;">
+                <pre><code id="code-antigravity"></code></pre>
+                <button onclick="copySetupCode('code-antigravity')" class="btn-secondary code-copy-btn">Kopyala</button>
+            </div>
+            <div id="setup-cursor-content" class="setup-tab-content code-box" style="display:none;">
+                <pre><code id="code-cursor"></code></pre>
+                <button onclick="copySetupCode('code-cursor')" class="btn-secondary code-copy-btn">Kopyala</button>
+            </div>
+            <div id="setup-claudedesktop-content" class="setup-tab-content code-box" style="display:none;">
+                <pre><code id="code-claudedesktop"></code></pre>
+                <button onclick="copySetupCode('code-claudedesktop')" class="btn-secondary code-copy-btn">Kopyala</button>
+            </div>
+            <div id="setup-claudecode-content" class="setup-tab-content code-box" style="display:none;">
+                <pre><code id="code-claudecode"></code></pre>
+                <button onclick="copySetupCode('code-claudecode')" class="btn-secondary code-copy-btn">Kopyala</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- ============ AI ENGINE MODAL ============ -->
-<div id="ai-engine-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
-    <div class="terminal-window crt-screen" style="max-width:820px;height:84vh;">
-        <div class="crt-glare"></div>
-        <header class="terminal-header">
-            <span class="terminal-title" id="ai-modal-title">&gt; AI ENGINE &amp; MODEL CONFIGURATION</span>
-            <button class="terminal-close-btn" onclick="closeAIEngineModal()">[ ESC / Kapat ]</button>
+<div id="ai-engine-modal" class="modal-backdrop">
+    <div class="studio-modal">
+        <header class="modal-header">
+            <span class="modal-title" id="ai-modal-title">Model Ayarları</span>
+            <button class="modal-close terminal-close-btn" onclick="closeAIEngineModal()">ESC</button>
         </header>
-        <div class="terminal-body" style="display:flex;flex-direction:column;height:calc(100% - 38px);overflow-y:auto;padding:18px;gap:14px;">
-            <p id="ai-desc-text" style="color:#a0a6b5;font-size:12px;line-height:1.5;"></p>
-            <div style="display:flex;gap:6px;border-bottom:3px solid #484d5c;padding-bottom:8px;flex-wrap:wrap;">
-                <button onclick="switchAIProviderTab('builtin')" class="ai-tab-btn active" id="tab-ai-builtin" style="background:#20222b;color:#fff;border:3px solid #484d5c;font-family:'Press Start 2P',monospace;font-size:6px;padding:7px 9px;cursor:pointer;">🟢 Dahili</button>
-                <button onclick="switchAIProviderTab('gemini')" class="ai-tab-btn" id="tab-ai-gemini" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:7px 9px;cursor:pointer;">✨ Gemini</button>
-                <button onclick="switchAIProviderTab('openai')" class="ai-tab-btn" id="tab-ai-openai" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:7px 9px;cursor:pointer;">🧠 OpenAI</button>
-                <button onclick="switchAIProviderTab('anthropic')" class="ai-tab-btn" id="tab-ai-anthropic" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:7px 9px;cursor:pointer;">⚡ Claude</button>
-                <button onclick="switchAIProviderTab('ollama')" class="ai-tab-btn" id="tab-ai-ollama" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:7px 9px;cursor:pointer;">🦙 Ollama</button>
-                <button onclick="switchAIProviderTab('custom')" class="ai-tab-btn" id="tab-ai-custom" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:7px 9px;cursor:pointer;">🔌 Custom</button>
+        <div class="modal-body">
+            <p id="ai-desc-text" class="modal-desc"></p>
+            <div class="tab-bar">
+                <button onclick="switchAIProviderTab('builtin')" class="tab-btn ai-tab-btn active" id="tab-ai-builtin">Dahili</button>
+                <button onclick="switchAIProviderTab('gemini')" class="tab-btn ai-tab-btn" id="tab-ai-gemini">Gemini</button>
+                <button onclick="switchAIProviderTab('openai')" class="tab-btn ai-tab-btn" id="tab-ai-openai">OpenAI</button>
+                <button onclick="switchAIProviderTab('anthropic')" class="tab-btn ai-tab-btn" id="tab-ai-anthropic">Claude</button>
+                <button onclick="switchAIProviderTab('ollama')" class="tab-btn ai-tab-btn" id="tab-ai-ollama">Ollama</button>
+                <button onclick="switchAIProviderTab('custom')" class="tab-btn ai-tab-btn" id="tab-ai-custom">Özel</button>
             </div>
-            <div id="ai-env-notice" style="display:none;color:#34d399;font-family:monospace;font-size:12px;"></div>
-            <div style="display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,0.02);border:2px solid #1f2330;padding:14px;">
-                <div id="ai-info-builtin" style="color:#39ff14;font-family:monospace;font-size:12px;line-height:1.5;"></div>
-                <div id="ai-baseurl-container" style="display:none;flex-direction:column;gap:6px;">
-                    <label style="font-family:'Press Start 2P',monospace;font-size:6px;color:#ffb000;">[ BASE URL (OpenAI-Compatible) ]</label>
-                    <input type="text" id="ai-base-url" placeholder="http://localhost:11434/v1" style="background:#0c0e12;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:9px;outline:none;">
+            <div id="ai-env-notice" class="info-banner" style="display:none;"></div>
+            <div class="modal-pane" style="overflow:visible;">
+                <div id="ai-info-builtin" class="info-banner"></div>
+                <div id="ai-baseurl-container" class="form-field" style="display:none;">
+                    <label class="field-label">Base URL (OpenAI-Compatible)</label>
+                    <input type="text" id="ai-base-url" class="studio-input" placeholder="http://localhost:11434/v1">
                 </div>
-                <div id="ai-key-container" style="display:none;flex-direction:column;gap:6px;">
-                    <label style="font-family:'Press Start 2P',monospace;font-size:6px;color:#ffb000;">[ API KEY (Optional if in .env / Ollama) ]</label>
+                <div id="ai-key-container" class="form-field" style="display:none;">
+                    <label class="field-label" id="ai-label-key">API Key</label>
                     <div style="display:flex;gap:8px;">
-                        <input type="password" id="ai-api-key" placeholder="API Key..." style="flex:1;background:#0c0e12;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:9px;outline:none;">
-                        <button onclick="toggleKeyVisibility()" class="sb-btn" style="height:auto;">👁</button>
+                        <input type="password" id="ai-api-key" class="studio-input" placeholder="API key...">
+                        <button onclick="toggleKeyVisibility()" class="btn-secondary" id="btn-toggle-key">Göster</button>
                     </div>
                 </div>
-                <div id="ai-model-container" style="display:none;flex-direction:column;gap:6px;">
-                    <label style="font-family:'Press Start 2P',monospace;font-size:6px;color:#ffb000;">[ MODEL NAME ]</label>
-                    <input type="text" id="ai-model-name" placeholder="Model..." style="background:#0c0e12;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:9px;outline:none;">
-                    <span id="ai-presets-label" style="font-family:'Press Start 2P',monospace;font-size:6px;color:#a0a6b5;">[ PRESETS ]</span>
-                    <div id="model-presets" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+                <div id="ai-model-container" class="form-field" style="display:none;">
+                    <label class="field-label" id="ai-label-model">Model</label>
+                    <input type="text" id="ai-model-name" class="studio-input" placeholder="Model...">
+                    <span id="ai-presets-label" class="field-label" style="margin-top:4px;">Hızlı Seçim</span>
+                    <div id="model-presets" class="preset-list"></div>
                 </div>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px;border-top:2px solid #1a1d2e;">
-                <span id="ai-test-status" style="color:#39ff14;font-family:monospace;font-size:12px;"></span>
-                <button id="btn-save-ai" onclick="saveAndApplyAISettings()" style="background:#059669;color:#fff;border:3px solid #000;font-family:'Press Start 2P',monospace;font-size:7px;padding:12px 16px;cursor:pointer;">KAYDET</button>
+            <div class="modal-footer">
+                <span id="ai-test-status" class="status-msg"></span>
+                <button id="btn-save-ai" onclick="saveAndApplyAISettings()" class="btn-primary">Kaydet</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- ============ BRAND PROFILE MODAL ============ -->
-<div id="brand-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
-    <div class="terminal-window crt-screen" style="max-width:760px;height:78vh;">
-        <div class="crt-glare"></div>
-        <header class="terminal-header">
-            <span class="terminal-title" id="brand-modal-title">&gt; BRAND PROFILE</span>
-            <button class="terminal-close-btn" onclick="closeBrandModal()">[ ESC / Kapat ]</button>
+<div id="brand-modal" class="modal-backdrop">
+    <div class="studio-modal narrow">
+        <header class="modal-header">
+            <span class="modal-title" id="brand-modal-title">Marka Profili</span>
+            <button class="modal-close terminal-close-btn" onclick="closeBrandModal()">ESC</button>
         </header>
-        <div class="terminal-body" style="display:flex;flex-direction:column;height:calc(100% - 38px);padding:18px;gap:12px;">
-            <p id="brand-desc-text" style="color:#a0a6b5;font-size:12px;"></p>
-            <textarea id="brand-textarea" style="flex:1;background:#0c0e12;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:12px;outline:none;resize:none;" placeholder="# Brand Profile&#10;- Product:&#10;- Target Audience:&#10;- Tone of Voice:"></textarea>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span id="brand-status" style="color:#34d399;font-family:monospace;font-size:12px;"></span>
-                <button id="btn-save-brand" onclick="saveBrandProfile()" style="background:#db2777;color:#fff;border:3px solid #000;font-family:'Press Start 2P',monospace;font-size:7px;padding:10px 14px;cursor:pointer;">SAVE</button>
+        <div class="modal-body">
+            <p id="brand-desc-text" class="modal-desc"></p>
+            <textarea id="brand-textarea" class="studio-textarea" style="flex:1;" placeholder="# Brand Profile&#10;- Product:&#10;- Audience:&#10;- Tone of Voice:"></textarea>
+            <div class="modal-footer">
+                <span id="brand-status" class="status-msg"></span>
+                <button id="btn-save-brand" onclick="saveBrandProfile()" class="btn-primary">Kaydet</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- ============ DELIVERABLES KANBAN MODAL ============ -->
-<div id="deliverables-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
-    <div class="terminal-window crt-screen" style="max-width:1040px;height:85vh;">
-        <div class="crt-glare"></div>
-        <header class="terminal-header">
-            <span class="terminal-title" id="deliverables-modal-title">&gt; DELIVERABLES &amp; APPROVAL BOARD</span>
-            <button class="terminal-close-btn" onclick="closeDeliverablesModal()">[ ESC / Kapat ]</button>
+<div id="deliverables-modal" class="modal-backdrop">
+    <div class="studio-modal wide">
+        <header class="modal-header">
+            <span class="modal-title" id="deliverables-modal-title">Çıktılar</span>
+            <button class="modal-close terminal-close-btn" onclick="closeDeliverablesModal()">ESC</button>
         </header>
-        <div class="terminal-body" style="display:flex;flex-direction:column;height:calc(100% - 38px);padding:16px;gap:12px;overflow:hidden;">
+        <div class="modal-body" style="overflow:hidden;">
             <div class="kanban-board">
                 <div class="kanban-col">
-                    <div class="kanban-col-title" style="color:#fbbf24;"><span>DRAFT</span></div>
+                    <div class="kanban-col-title">
+                        <span class="khead"><span class="kanban-dot draft"></span><span id="ktitle-draft">Taslak</span></span>
+                        <span class="kanban-count" id="kcnt-draft">0</span>
+                    </div>
                     <div class="kanban-col-list" id="kcol-draft"></div>
                 </div>
                 <div class="kanban-col">
-                    <div class="kanban-col-title" style="color:#38bdf8;"><span>QC REVIEW</span></div>
+                    <div class="kanban-col-title">
+                        <span class="khead"><span class="kanban-dot qc"></span><span id="ktitle-qc">QC İnceleme</span></span>
+                        <span class="kanban-count" id="kcnt-qc">0</span>
+                    </div>
                     <div class="kanban-col-list" id="kcol-qc"></div>
                 </div>
                 <div class="kanban-col">
-                    <div class="kanban-col-title" style="color:#34d399;"><span>APPROVED</span></div>
+                    <div class="kanban-col-title">
+                        <span class="khead"><span class="kanban-dot approved"></span><span id="ktitle-approved">Onaylandı</span></span>
+                        <span class="kanban-count" id="kcnt-approved">0</span>
+                    </div>
                     <div class="kanban-col-list" id="kcol-approved"></div>
                 </div>
             </div>
@@ -362,43 +401,48 @@
 </div>
 
 <!-- ============ DETERMINISTIC TOOLS MODAL ============ -->
-<div id="tools-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);">
-    <div class="terminal-window crt-screen" style="max-width:900px;height:82vh;">
-        <div class="crt-glare"></div>
-        <header class="terminal-header">
-            <span class="terminal-title" id="tools-modal-title">&gt; DETERMINISTIC TOOLS — CFO / SEO / DOMAIN</span>
-            <button class="terminal-close-btn" onclick="closeToolsModal()">[ ESC / Kapat ]</button>
+<div id="tools-modal" class="modal-backdrop">
+    <div class="studio-modal">
+        <header class="modal-header">
+            <span class="modal-title" id="tools-modal-title">Araçlar</span>
+            <button class="modal-close terminal-close-btn" onclick="closeToolsModal()">ESC</button>
         </header>
-        <div class="terminal-body" style="display:flex;flex-direction:column;height:calc(100% - 38px);padding:16px;gap:12px;overflow:hidden;">
-            <div style="display:flex;gap:8px;border-bottom:3px solid #484d5c;padding-bottom:8px;flex-wrap:wrap;">
-                <button onclick="switchToolsTab('cfo')" id="tab-tool-cfo" class="tool-tab-btn" style="background:#20222b;color:#fff;border:3px solid #484d5c;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">💰 CFO Calc</button>
-                <button onclick="switchToolsTab('seo')" id="tab-tool-seo" class="tool-tab-btn" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">🔍 SEO Audit</button>
-                <button onclick="switchToolsTab('domain')" id="tab-tool-domain" class="tool-tab-btn" style="background:#0c0e12;color:#a0a6b5;border:3px solid #1a1d2e;font-family:'Press Start 2P',monospace;font-size:6px;padding:8px 10px;cursor:pointer;">💎 Domain DNS</button>
+        <div class="modal-body">
+            <div class="tab-bar">
+                <button onclick="switchToolsTab('cfo')" id="tab-tool-cfo" class="tab-btn tool-tab-btn active">CFO Hesaplayıcı</button>
+                <button onclick="switchToolsTab('seo')" id="tab-tool-seo" class="tab-btn tool-tab-btn">SEO Denetimi</button>
+                <button onclick="switchToolsTab('domain')" id="tab-tool-domain" class="tab-btn tool-tab-btn">Domain DNS</button>
             </div>
-            <div id="tool-panel-cfo" class="tool-panel" style="display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;gap:8px;align-items:center;">
-                    <select id="tool-cfo-mode" onchange="loadCfoPreset()" style="background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;padding:6px;">
-                        <option value="runway">runway</option>
-                        <option value="mrr">mrr</option>
-                        <option value="unit_economics">unit_economics</option>
-                        <option value="pnl">pnl</option>
+
+            <div id="tool-panel-cfo" class="tool-panel modal-pane" style="overflow:visible;">
+                <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                    <select id="tool-cfo-mode" class="studio-select" onchange="renderCfoFields()" style="max-width:220px;">
+                        <option value="runway">Runway</option>
+                        <option value="mrr">MRR Hareketi</option>
+                        <option value="unit_economics">Birim Ekonomi</option>
+                        <option value="pnl">P&amp;L Özeti</option>
                     </select>
-                    <button onclick="runToolCfo()" class="sb-btn" style="color:#34d399;border-color:#059669;height:28px;">▶ Calculate</button>
+                    <button id="btn-tool-cfo-run" onclick="runToolCfo()" class="btn-primary">Hesapla</button>
                 </div>
-                <textarea id="tool-cfo-input" rows="4" style="background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:8px;resize:none;">{"cash_balance": 1200000, "monthly_revenue": 100000, "monthly_expenses": 200000}</textarea>
+                <div id="cfo-fields" class="form-grid-2"></div>
             </div>
-            <div id="tool-panel-seo" class="tool-panel" style="display:none;gap:8px;align-items:center;">
-                <input type="url" id="tool-seo-url" placeholder="https://example.com" style="flex:1;background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:8px;">
-                <button onclick="runToolSeo()" class="sb-btn" style="color:#38bdf8;border-color:#0284c7;height:34px;">▶ Audit URL</button>
+
+            <div id="tool-panel-seo" class="tool-panel modal-pane" style="display:none;flex-direction:row;align-items:center;overflow:visible;">
+                <input type="url" id="tool-seo-url" class="studio-input" placeholder="https://example.com">
+                <button id="btn-tool-seo-run" onclick="runToolSeo()" class="btn-primary" style="flex-shrink:0;">Denetle</button>
             </div>
-            <div id="tool-panel-domain" class="tool-panel" style="display:none;gap:8px;align-items:center;">
-                <input type="text" id="tool-domain-names" placeholder="NovaPay, AdaFlow, Meridian" style="flex:1;background:#0c0e12;border:2px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:8px;">
-                <button onclick="runToolDomain()" class="sb-btn" style="color:#fbbf24;border-color:#f59e0b;height:34px;">▶ Check DNS</button>
+
+            <div id="tool-panel-domain" class="tool-panel modal-pane" style="display:none;flex-direction:row;align-items:center;overflow:visible;">
+                <input type="text" id="tool-domain-names" class="studio-input" placeholder="NovaPay, AdaFlow, Meridian">
+                <button id="btn-tool-domain-run" onclick="runToolDomain()" class="btn-primary" style="flex-shrink:0;">Sorgula</button>
             </div>
-            <div id="tools-output" style="flex:1;overflow-y:auto;background:#050a05;border:3px solid #484d5c;color:#39ff14;font-family:monospace;font-size:12px;padding:12px;white-space:pre-wrap;">Select a tool and run a calculation or audit...</div>
+
+            <div id="tools-output" class="output-surface md-output">Bir araç seçip çalıştırın.</div>
         </div>
     </div>
 </div>
+
+<div id="toast-container"></div>
 
 <script src="static/js/audio.js"></script>
 <script src="static/js/data.js"></script>

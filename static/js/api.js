@@ -1,5 +1,5 @@
 /* ================================================================
-   ADA TURBO v2.0 — XSS-SAFE API, STREAMING, KANBAN, BRAND & DEMO
+   ADA TURBO v2.0.1 — XSS-SAFE API, STREAMING, KANBAN, TOOLS & TOAST
    ================================================================ */
 let sseSource = null;
 let sseActive = false;
@@ -10,7 +10,7 @@ let cachedConfig = null;
 let currentAIProvider = 'builtin';
 let envKeyStatus = {};
 
-/* ---- XSS Safety Helper ---- */
+/* ---- XSS Safety Helpers ---- */
 function escapeHtml(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -22,8 +22,8 @@ function escapeHtml(str) {
 
 function formatInlineSafe(raw) {
     let s = escapeHtml(raw);
-    s = s.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#ffb000">$1</strong>');
-    s = s.replace(/`([^`]+)`/g, '<code style="color:#38bdf8">$1</code>');
+    s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
     return s;
 }
 
@@ -48,16 +48,18 @@ function parseMarkdown(text) {
             if (!inList) { html += '<ul>'; inList = true; }
             let content = cleanLine.slice(2);
             if (content.startsWith('[ ]')) {
-                content = '<span style="color:#ef4444">[ ]</span> ' + formatInlineSafe(content.slice(3));
+                content = '<span style="color:#94a3b8">&#9744;</span> ' + formatInlineSafe(content.slice(3));
             } else if (content.startsWith('[x]')) {
-                content = '<span style="color:#10b981">[x]</span> ' + formatInlineSafe(content.slice(3));
+                content = '<span style="color:#22c55e">&#9745;</span> ' + formatInlineSafe(content.slice(3));
             } else {
                 content = formatInlineSafe(content);
             }
             html += `<li>${content}</li>`;
+        } else if (cleanLine === '---') {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += '<hr style="border:none;border-top:1px solid #252b3b;margin:12px 0;">';
         } else if (cleanLine === '') {
             if (inList) { html += '</ul>'; inList = false; }
-            html += '<br>';
         } else {
             if (inList) { html += '</ul>'; inList = false; }
             html += `<p>${formatInlineSafe(line)}</p>`;
@@ -67,7 +69,26 @@ function parseMarkdown(text) {
     return html;
 }
 
-/* ---- Standalone GitHub Pages Demo Mode Detection ---- */
+/* ---- Non-blocking Toast Notifications (replaces alert) ---- */
+function showToast(message, type = 'info') {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s';
+        setTimeout(() => toast.remove(), 220);
+    }, 2800);
+}
+
+/* ---- Standalone Demo Mode ---- */
 function enableDemoMode() {
     demoMode = true;
     const pill = document.getElementById('demo-pill');
@@ -78,7 +99,7 @@ function enableDemoMode() {
     if (lbl) lbl.textContent = TRANSLATIONS[currentLang].disconnected;
 }
 
-/* ---- Hydrate Activity History on Page Load ---- */
+/* ---- Hydrate Activity History ---- */
 function hydrateHistory() {
     fetch('/api/status')
         .then(r => {
@@ -91,7 +112,6 @@ function hydrateHistory() {
             if (pill) pill.style.display = 'none';
             if (data && Array.isArray(data.history) && data.history.length > 0) {
                 activityLog = [];
-                // Insert oldest-first so addLogEntry places newest on top
                 data.history.slice(0, 20).reverse().forEach(h => {
                     addLogEntry(
                         h.agent || 'Müdür',
@@ -145,7 +165,7 @@ function initSSE() {
     }
 }
 
-/* ---- Terminal Viewer (Loads REAL Saved Deliverable if available!) ---- */
+/* ---- Output Preview Terminal ---- */
 function openTerminal(agentName, command, task, deliverableId = null) {
     const a = resolveAgentObj(agentName);
     const slug = a ? a.slug : '';
@@ -162,10 +182,10 @@ function openTerminal(agentName, command, task, deliverableId = null) {
     const t = TRANSLATIONS[currentLang];
     const displayName = a ? (t.agents[a.slug] || agentName) : agentName;
     if (titleText) {
-        titleText.textContent = `> ${currentLang === 'TR' ? 'SİSTEM ÇIKTISI' : 'SYSTEM OUTPUT'} - ${displayName.toUpperCase()} / ${(command || '').toUpperCase()}`;
+        titleText.textContent = `${displayName} · ${command || t.terminal_title}`;
     }
     if (modal) modal.style.display = 'flex';
-    if (output) output.innerHTML = `<p style="color:#39ff14">&gt; ${currentLang === 'TR' ? 'Yükleniyor...' : 'Loading...'}</p><span class="terminal-cursor"></span>`;
+    if (output) output.innerHTML = `<p style="color:#98a2b8;">${escapeHtml(t.loading)}</p><span class="terminal-cursor"></span>`;
 
     if (deliverableId && !demoMode) {
         fetch(`/api/deliverables/${encodeURIComponent(deliverableId)}`)
@@ -174,7 +194,7 @@ function openTerminal(agentName, command, task, deliverableId = null) {
                 activeTerminalContext.markdown = item.markdown || '';
                 if (output) output.innerHTML = parseMarkdown(item.markdown || '');
                 if (usageEl && item.usage) {
-                    usageEl.textContent = `Saved ID: ${item.id} | Model: ${item.model || item.provider} | Tokens: ${item.usage.input_tokens || 0}→${item.usage.output_tokens || 0} ($${item.usage.cost_usd || 0})`;
+                    usageEl.textContent = `ID: ${item.id} · Model: ${item.model || item.provider} · Tokens: ${item.usage.input_tokens || 0}→${item.usage.output_tokens || 0} ($${item.usage.cost_usd || 0})`;
                 }
             })
             .catch(() => fetchFallbackTemplateOutput(slug, command, task, output));
@@ -182,7 +202,7 @@ function openTerminal(agentName, command, task, deliverableId = null) {
     }
 
     if (demoMode) {
-        const md = `# ${displayName} (${command})\n\n## Demo Mode Output\n- Task: ${task || 'N/A'}\n- Run locally with \`uvx ada-turbo-ai-mcp\` for full MCP & Live AI streaming.\n`;
+        const md = `# ${displayName} (${command})\n\n## Demo Mode\n- Task: ${task || 'N/A'}\n- Run locally with \`uvx ada-turbo-ai-mcp\` for MCP and live streaming.\n`;
         activeTerminalContext.markdown = md;
         if (output) output.innerHTML = parseMarkdown(md);
         return;
@@ -197,7 +217,7 @@ function fetchFallbackTemplateOutput(slug, command, task, output) {
         .then(data => {
             const md = data.markdown || '';
             if (activeTerminalContext) activeTerminalContext.markdown = md;
-            if (output) output.innerHTML = parseMarkdown(md) + '<span class="terminal-cursor"></span>';
+            if (output) output.innerHTML = parseMarkdown(md);
         })
         .catch(err => {
             if (output) output.innerHTML = `<p style="color:#ef4444">${escapeHtml('Connection Error: ' + err.message)}</p>`;
@@ -232,9 +252,7 @@ async function streamLLMRequest(payload, onDelta, onDone, onError) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        if (!res.ok || !res.body) {
-            throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         const reader = res.body.getReader();
         const decoder = new TextDecoder('utf-8');
         let buf = '';
@@ -299,7 +317,7 @@ function runTerminalLiveAI() {
             if (output) output.innerHTML = parseMarkdown(activeTerminalContext.markdown);
             const u = doneEvt.usage || {};
             if (usageEl) {
-                usageEl.textContent = `Model: ${doneEvt.model || conf.provider} | Tokens: ${u.input_tokens || 0}→${u.output_tokens || 0} | Est: $${u.cost_usd || 0}`;
+                usageEl.textContent = `Model: ${doneEvt.model || conf.provider} · Tokens: ${u.input_tokens || 0}→${u.output_tokens || 0} · Est: $${u.cost_usd || 0}`;
             }
             if (window.ADAAudio) window.ADAAudio.playComplete();
         },
@@ -311,7 +329,7 @@ function runTerminalLiveAI() {
     );
 }
 
-/* ---- Playground Modal (Workflows, Multi-Agent Pipelines & Streaming AI) ---- */
+/* ---- Playground Modal ---- */
 function openPlaygroundModal() {
     const modal = document.getElementById('playground-modal');
     if (modal) modal.style.display = 'flex';
@@ -329,11 +347,11 @@ function openPlaygroundModal() {
             select.innerHTML = '';
             if (Array.isArray(pipes) && pipes.length > 0) {
                 const pg = document.createElement('optgroup');
-                pg.label = currentLang === 'TR' ? '★ Çoklu Ajan Pipeline' : '★ Multi-Agent Pipelines';
+                pg.label = currentLang === 'TR' ? 'Çoklu Ajan Pipeline' : 'Multi-Agent Pipelines';
                 pipes.forEach(p => {
                     const opt = document.createElement('option');
                     opt.value = `pipeline:${p.id}`;
-                    opt.textContent = `▶ ${p.title} (${p.steps.length})`;
+                    opt.textContent = `${p.title} (${p.steps.length})`;
                     pg.appendChild(opt);
                 });
                 select.appendChild(pg);
@@ -356,11 +374,11 @@ function openPlaygroundModal() {
 function populatePlaygroundFallback(select) {
     select.innerHTML = '';
     const pg = document.createElement('optgroup');
-    pg.label = '★ Pipelines (Demo)';
+    pg.label = 'Pipelines (Demo)';
     DEMO_PIPELINES.forEach(p => {
         const opt = document.createElement('option');
         opt.value = `pipeline:${p.id}`;
-        opt.textContent = `▶ ${currentLang === 'TR' ? p.title_tr : p.title_en}`;
+        opt.textContent = currentLang === 'TR' ? p.title_tr : p.title_en;
         pg.appendChild(opt);
     });
     select.appendChild(pg);
@@ -385,16 +403,12 @@ function runPlaygroundWorkflow() {
     const gorev = document.getElementById('play-task').value;
     const output = document.getElementById('playground-output');
     if (!sel) return;
-
-    if (sel.startsWith('pipeline:')) {
-        runPlaygroundPipeline();
-        return;
-    }
+    if (sel.startsWith('pipeline:')) { runPlaygroundPipeline(); return; }
     if (demoMode) {
-        output.textContent = `[DEMO MODE] Command: ${sel}\nContext: ${gorev}\n\nRun locally with: uvx ada-turbo-ai-mcp`;
+        output.textContent = `[DEMO MODE] Command: ${sel}\nContext: ${gorev}\n\nRun locally: uvx ada-turbo-ai-mcp`;
         return;
     }
-    output.textContent = currentLang === 'TR' ? 'Workflow üretiliyor...' : 'Generating workflow...';
+    output.textContent = TRANSLATIONS[currentLang].generating;
     fetch('/api/workflow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -414,20 +428,18 @@ function runPlaygroundPipeline() {
     if (demoMode) {
         const found = DEMO_PIPELINES.find(p => p.id === pipeId) || DEMO_PIPELINES[0];
         found.agents.forEach((ag, i) => setTimeout(() => triggerWork(ag, `[${pipeId}]`, gorev || 'Demo pipeline'), i * 350));
-        output.textContent = `[DEMO PIPELINE] ${found.title_en}\nAgents dispatched: ${found.agents.join(' → ')}`;
+        output.textContent = `[DEMO PIPELINE] ${found.title_en}\nAgents: ${found.agents.join(' -> ')}`;
         return;
     }
 
-    output.textContent = currentLang === 'TR' ? 'Pipeline başlatılıyor...' : 'Starting pipeline...';
+    output.textContent = TRANSLATIONS[currentLang].generating;
     fetch('/api/pipeline', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pipeline: pipeId, gorev, lang: currentLang.toLowerCase() })
     })
         .then(r => r.json())
-        .then(data => {
-            output.textContent = data.workflow || data.error || '';
-        })
+        .then(data => { output.textContent = data.workflow || data.error || ''; })
         .catch(err => { output.textContent = 'Error: ' + err.message; });
 }
 
@@ -441,7 +453,7 @@ function runPlaygroundLiveAI() {
     if (!komut) return;
 
     if (demoMode) {
-        output.textContent = `[DEMO MODE] Start the local server (\`uvx ada-turbo-ai-mcp\`) to stream from Gemini, OpenAI, Claude, or Ollama.`;
+        output.textContent = '[DEMO MODE] Run `uvx ada-turbo-ai-mcp` locally to stream from Gemini, OpenAI, Claude, or Ollama.';
         return;
     }
 
@@ -468,16 +480,17 @@ function runPlaygroundLiveAI() {
         (doneEvt) => {
             btn.disabled = false;
             btn.textContent = TRANSLATIONS[currentLang].run_live_ai;
+            output.scrollTop = 0;
             const u = doneEvt.usage || {};
             if (usageBar) {
-                usageBar.textContent = `Model: ${doneEvt.model || conf.provider} | Tokens: ${u.input_tokens || 0}→${u.output_tokens || 0} | Est: $${u.cost_usd || 0} | Saved: ${doneEvt.deliverable_id || '-'}`;
+                usageBar.textContent = `Model: ${doneEvt.model || conf.provider} · Tokens: ${u.input_tokens || 0}→${u.output_tokens || 0} · Est: $${u.cost_usd || 0} · ID: ${doneEvt.deliverable_id || '-'}`;
             }
             if (window.ADAAudio) window.ADAAudio.playComplete();
         },
         (errMsg) => {
             btn.disabled = false;
             btn.textContent = TRANSLATIONS[currentLang].run_live_ai;
-            output.textContent = `ERROR: ${errMsg}`;
+            output.textContent = `Error: ${errMsg}`;
             if (window.ADAAudio) window.ADAAudio.playError();
         }
     );
@@ -485,10 +498,10 @@ function runPlaygroundLiveAI() {
 
 function copyPlaygroundOutput() {
     const text = document.getElementById('playground-output').textContent;
-    navigator.clipboard.writeText(text).then(() => alert(TRANSLATIONS[currentLang].copied));
+    navigator.clipboard.writeText(text).then(() => showToast(TRANSLATIONS[currentLang].copied, 'ok'));
 }
 
-/* ---- Setup Wizard (uvx vs Local Python Toggle) ---- */
+/* ---- Setup Wizard ---- */
 function openSetupModal() {
     const modal = document.getElementById('setup-modal');
     if (modal) modal.style.display = 'flex';
@@ -513,8 +526,8 @@ function switchSetupMode(mode) {
     setupMode = mode;
     const bUvx = document.getElementById('btn-setup-uvx');
     const bLoc = document.getElementById('btn-setup-local');
-    if (bUvx) bUvx.style.borderColor = mode === 'uvx' ? '#34d399' : '#334155';
-    if (bLoc) bLoc.style.borderColor = mode === 'local' ? '#34d399' : '#334155';
+    if (bUvx) bUvx.classList.toggle('is-selected', mode === 'uvx');
+    if (bLoc) bLoc.classList.toggle('is-selected', mode === 'local');
     renderSetupConfigs();
 }
 
@@ -531,13 +544,9 @@ function renderSetupConfigs() {
 function closeSetupModal() { const m = document.getElementById('setup-modal'); if (m) m.style.display = 'none'; }
 
 function switchSetupTab(tabId) {
-    document.querySelectorAll('.setup-tab-btn').forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.background = '#0c0e12';
-        btn.style.color = '#a0a6b5';
-    });
+    document.querySelectorAll('.setup-tab-btn').forEach(btn => btn.classList.remove('active'));
     const activeBtn = document.getElementById(`tab-${tabId}`);
-    if (activeBtn) { activeBtn.classList.add('active'); activeBtn.style.background = '#20222b'; activeBtn.style.color = '#fff'; }
+    if (activeBtn) activeBtn.classList.add('active');
     document.querySelectorAll('.setup-tab-content').forEach(c => c.style.display = 'none');
     const tgt = document.getElementById(`${tabId}-content`);
     if (tgt) tgt.style.display = 'flex';
@@ -545,10 +554,10 @@ function switchSetupTab(tabId) {
 
 function copySetupCode(elId) {
     const code = document.getElementById(elId).textContent;
-    navigator.clipboard.writeText(code).then(() => alert(TRANSLATIONS[currentLang].copied));
+    navigator.clipboard.writeText(code).then(() => showToast(TRANSLATIONS[currentLang].copied, 'ok'));
 }
 
-/* ---- AI Engine Modal (Builtin, Gemini, OpenAI, Claude, Ollama, Custom) ---- */
+/* ---- AI Engine Modal ---- */
 function getAIConfig() {
     return {
         provider: localStorage.getItem('ada_ai_provider') || 'builtin',
@@ -564,17 +573,14 @@ function updateAIStatusBadge() {
     if (!btn) return;
     const t = TRANSLATIONS[currentLang];
     const map = {
-        builtin: [t.ai_badge_builtin, '#fbbf24', '#f59e0b'],
-        gemini: [t.ai_badge_gemini, '#38bdf8', '#0284c7'],
-        openai: [t.ai_badge_openai, '#34d399', '#10b981'],
-        anthropic: [t.ai_badge_anthropic, '#c084fc', '#9333ea'],
-        ollama: [t.ai_badge_ollama, '#f472b6', '#db2777'],
-        custom: [t.ai_badge_custom, '#93c5fd', '#2563eb']
+        builtin: t.ai_badge_builtin,
+        gemini: t.ai_badge_gemini,
+        openai: t.ai_badge_openai,
+        anthropic: t.ai_badge_anthropic,
+        ollama: t.ai_badge_ollama,
+        custom: t.ai_badge_custom
     };
-    const [txt, color, border] = map[conf.provider] || map.builtin;
-    btn.textContent = txt;
-    btn.style.color = color;
-    btn.style.borderColor = border;
+    btn.textContent = map[conf.provider] || t.ai_badge_builtin;
 }
 
 function openAIEngineModal() {
@@ -603,8 +609,8 @@ function renderEnvNotice() {
     if (hasEnv) {
         el.style.display = 'block';
         el.textContent = currentLang === 'TR'
-            ? `✔ Sunucu .env dosyasında ${currentAIProvider.toUpperCase()} anahtarı bulundu (alan boş bırakılabilir).`
-            : `✔ Server .env key detected for ${currentAIProvider.toUpperCase()} (field can be left blank).`;
+            ? `Sunucu .env dosyasında ${currentAIProvider.toUpperCase()} anahtarı bulundu.`
+            : `Server .env key detected for ${currentAIProvider.toUpperCase()}.`;
     } else {
         el.style.display = 'none';
     }
@@ -614,13 +620,9 @@ function closeAIEngineModal() { const m = document.getElementById('ai-engine-mod
 
 function switchAIProviderTab(provider) {
     currentAIProvider = provider;
-    document.querySelectorAll('.ai-tab-btn').forEach(btn => {
-        btn.classList.remove('active');
-        btn.style.background = '#0c0e12';
-        btn.style.color = '#a0a6b5';
-    });
+    document.querySelectorAll('.ai-tab-btn').forEach(btn => btn.classList.remove('active'));
     const activeBtn = document.getElementById(`tab-ai-${provider}`);
-    if (activeBtn) { activeBtn.classList.add('active'); activeBtn.style.background = '#20222b'; activeBtn.style.color = '#fff'; }
+    if (activeBtn) activeBtn.classList.add('active');
 
     const infoBuiltin = document.getElementById('ai-info-builtin');
     const keyCont = document.getElementById('ai-key-container');
@@ -643,10 +645,9 @@ function switchAIProviderTab(provider) {
             if (inp && !inp.value && provider === 'ollama') inp.value = 'http://localhost:11434/v1';
         }
         presetsCont.innerHTML = '';
-        const presets = AI_PRESETS[provider] || [];
-        presets.forEach(preset => {
+        (AI_PRESETS[provider] || []).forEach(preset => {
             const b = document.createElement('button');
-            b.style.cssText = 'background:#1f2330;color:#38bdf8;border:1.5px solid #484d5c;font-family:monospace;font-size:11px;padding:4px 8px;cursor:pointer;';
+            b.className = 'preset-chip';
             b.textContent = preset;
             b.onclick = () => { document.getElementById('ai-model-name').value = preset; };
             presetsCont.appendChild(b);
@@ -657,7 +658,10 @@ function switchAIProviderTab(provider) {
 
 function toggleKeyVisibility() {
     const inp = document.getElementById('ai-api-key');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
+    const btn = document.getElementById('btn-toggle-key');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    if (btn) btn.textContent = show ? TRANSLATIONS[currentLang].hide_key : TRANSLATIONS[currentLang].show_key;
 }
 
 function saveAndApplyAISettings() {
@@ -668,10 +672,11 @@ function saveAndApplyAISettings() {
     if (urlEl) localStorage.setItem('ada_ai_base_url', urlEl.value.trim());
     document.getElementById('ai-test-status').textContent = TRANSLATIONS[currentLang].saved_ai;
     updateAIStatusBadge();
-    setTimeout(closeAIEngineModal, 600);
+    showToast(TRANSLATIONS[currentLang].saved_ai, 'ok');
+    setTimeout(closeAIEngineModal, 450);
 }
 
-/* ---- Brand Profile Modal (.ada-turbo/brand.md) ---- */
+/* ---- Brand Profile Modal ---- */
 function openBrandModal() {
     const modal = document.getElementById('brand-modal');
     if (modal) modal.style.display = 'flex';
@@ -695,7 +700,7 @@ function saveBrandProfile() {
     const st = document.getElementById('brand-status');
     if (demoMode) {
         localStorage.setItem('ada_demo_brand', content);
-        if (st) st.textContent = 'Saved locally (Demo Mode)';
+        showToast('Saved locally (Demo Mode)', 'ok');
         return;
     }
     fetch('/api/brand', {
@@ -705,7 +710,12 @@ function saveBrandProfile() {
     })
         .then(r => r.json())
         .then(d => {
-            if (st) st.textContent = d.saved ? `✔ Saved: ${d.path}` : (d.error || 'Error');
+            if (d.saved) {
+                if (st) st.textContent = d.path;
+                showToast(currentLang === 'TR' ? 'Marka profili kaydedildi' : 'Brand profile saved', 'ok');
+            } else if (st) {
+                st.textContent = d.error || 'Error';
+            }
         })
         .catch(err => { if (st) st.textContent = 'Error: ' + err.message; });
 }
@@ -720,30 +730,48 @@ function openDeliverablesModal() {
 function closeDeliverablesModal() { const m = document.getElementById('deliverables-modal'); if (m) m.style.display = 'none'; }
 
 function refreshDeliverablesBoard() {
-    const cols = { draft: document.getElementById('kcol-draft'), qc: document.getElementById('kcol-qc'), approved: document.getElementById('kcol-approved') };
+    const t = TRANSLATIONS[currentLang];
+    const cols = {
+        draft: document.getElementById('kcol-draft'),
+        qc: document.getElementById('kcol-qc'),
+        approved: document.getElementById('kcol-approved')
+    };
+    const counts = { draft: 0, qc: 0, approved: 0 };
     Object.values(cols).forEach(c => { if (c) c.innerHTML = ''; });
+    const updateCounts = () => {
+        ['draft', 'qc', 'approved'].forEach(k => {
+            const el = document.getElementById(`kcnt-${k}`);
+            if (el) el.textContent = String(counts[k]);
+        });
+    };
+
     if (demoMode) {
         if (cols.draft) cols.draft.innerHTML = '<div class="empty-state">Run locally to persist outputs</div>';
+        updateCounts();
         return;
     }
+
     fetch('/api/deliverables')
         .then(r => r.json())
         .then(items => {
             if (!Array.isArray(items)) return;
             items.forEach(item => {
-                const st = item.status || 'draft';
-                const col = cols[st] || cols.draft;
+                const st = ['draft', 'qc', 'approved'].includes(item.status) ? item.status : 'draft';
+                counts[st] += 1;
+                const col = cols[st];
                 if (!col) return;
+                const agentObj = resolveAgentObj(item.agent_slug || item.agent);
+                const agentLabel = agentObj ? (t.agents[agentObj.slug] || item.agent) : (item.agent || 'Agent');
                 const card = document.createElement('div');
                 card.className = 'kanban-card';
                 card.innerHTML = `
-                    <strong style="color:#38bdf8">${escapeHtml(item.agent || 'Agent')}</strong>
-                    <span style="color:#a78bfa">${escapeHtml(item.command || '')}</span>
-                    <span style="color:#94a3b8">${escapeHtml((item.task || '').slice(0, 60))}</span>
+                    <div class="kanban-card-agent">${escapeHtml(agentLabel)}</div>
+                    <div class="kanban-card-cmd">${escapeHtml(item.command || '')}</div>
+                    <div class="kanban-card-task">${escapeHtml((item.task || '').slice(0, 72) || '—')}</div>
                     <div class="kanban-card-actions">
-                        ${st !== 'draft' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','draft')">Draft</button>` : ''}
-                        ${st !== 'qc' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','qc')">QC</button>` : ''}
-                        ${st !== 'approved' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','approved')">Approve</button>` : ''}
+                        ${st !== 'draft' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','draft')">${escapeHtml(t.btn_draft)}</button>` : ''}
+                        ${st !== 'qc' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','qc')">${escapeHtml(t.btn_qc)}</button>` : ''}
+                        ${st !== 'approved' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','approved')">${escapeHtml(t.btn_approve)}</button>` : ''}
                         <button onclick="event.stopPropagation();exportDeliverableWebhook('${escapeHtml(item.id)}')">Webhook</button>
                     </div>
                 `;
@@ -753,8 +781,9 @@ function refreshDeliverablesBoard() {
                 });
                 col.appendChild(card);
             });
+            updateCounts();
         })
-        .catch(() => {});
+        .catch(() => updateCounts());
 }
 
 function setDeliverableStatus(id, status) {
@@ -774,8 +803,8 @@ function exportDeliverableWebhook(id) {
         body: JSON.stringify({ deliverableId: id, webhookUrl: url })
     })
         .then(r => r.json())
-        .then(d => alert(d.sent ? '✔ Sent!' : ('Error: ' + (d.error || 'failed'))))
-        .catch(err => alert('Error: ' + err.message));
+        .then(d => showToast(d.sent ? 'Webhook sent' : (d.error || 'Failed'), d.sent ? 'ok' : 'err'))
+        .catch(err => showToast('Error: ' + err.message, 'err'));
 }
 
 function exportActiveTerminalWebhook() {
@@ -791,68 +820,88 @@ function exportActiveTerminalWebhook() {
         body: JSON.stringify(body)
     })
         .then(r => r.json())
-        .then(d => alert(d.sent ? '✔ Sent!' : ('Error: ' + (d.error || 'failed'))))
-        .catch(err => alert('Error: ' + err.message));
+        .then(d => showToast(d.sent ? 'Webhook sent' : (d.error || 'Failed'), d.sent ? 'ok' : 'err'))
+        .catch(err => showToast('Error: ' + err.message, 'err'));
 }
 
-/* ---- Deterministic Tools Modal (CFO / SEO / Domain DNS) ---- */
-const CFO_PRESETS = {
-    runway: '{"cash_balance": 1200000, "monthly_revenue": 100000, "monthly_expenses": 200000}',
-    mrr: '{"start_mrr": 100000, "new_mrr": 20000, "expansion_mrr": 5000, "reactivation_mrr": 2000, "contraction_mrr": 1000, "churn_mrr": 3000}',
-    unit_economics: '{"arpu": 100, "gross_margin_pct": 80, "monthly_churn_pct": 2, "cac": 1000}',
-    pnl: '{"revenue": 500000, "cogs": 100000, "opex": 250000}'
+/* ---- Deterministic Tools Modal (Structured Numeric CFO Form) ---- */
+const CFO_SCHEMA = {
+    runway: [
+        { key: 'cash_balance', label: 'Cash Balance', val: 1200000 },
+        { key: 'monthly_revenue', label: 'Monthly Revenue (MRR)', val: 100000 },
+        { key: 'monthly_expenses', label: 'Monthly Expenses (OpEx)', val: 200000 }
+    ],
+    mrr: [
+        { key: 'start_mrr', label: 'Beginning MRR', val: 100000 },
+        { key: 'new_mrr', label: 'New Business MRR', val: 20000 },
+        { key: 'expansion_mrr', label: 'Expansion MRR', val: 5000 },
+        { key: 'reactivation_mrr', label: 'Reactivation MRR', val: 2000 },
+        { key: 'contraction_mrr', label: 'Contraction MRR', val: 1000 },
+        { key: 'churn_mrr', label: 'Churn MRR', val: 3000 }
+    ],
+    unit_economics: [
+        { key: 'arpu', label: 'ARPU', val: 100 },
+        { key: 'gross_margin_pct', label: 'Gross Margin (%)', val: 80 },
+        { key: 'monthly_churn_pct', label: 'Monthly Churn (%)', val: 2 },
+        { key: 'cac', label: 'CAC', val: 1000 }
+    ],
+    pnl: [
+        { key: 'revenue', label: 'Revenue', val: 500000 },
+        { key: 'cogs', label: 'COGS', val: 100000 },
+        { key: 'opex', label: 'OpEx', val: 250000 }
+    ]
 };
+
+function renderCfoFields() {
+    const modeEl = document.getElementById('tool-cfo-mode');
+    const container = document.getElementById('cfo-fields');
+    if (!modeEl || !container) return;
+    const fields = CFO_SCHEMA[modeEl.value] || CFO_SCHEMA.runway;
+    container.innerHTML = fields.map(f => `
+        <div class="form-field">
+            <label class="field-label" for="cfo-${f.key}">${escapeHtml(f.label)}</label>
+            <input type="number" step="any" class="studio-input" id="cfo-${f.key}" data-cfo-key="${f.key}" value="${f.val}">
+        </div>
+    `).join('');
+}
 
 function openToolsModal() {
     const m = document.getElementById('tools-modal');
     if (m) m.style.display = 'flex';
+    const container = document.getElementById('cfo-fields');
+    if (container && container.children.length === 0) renderCfoFields();
 }
 
-function closeToolsModal() {
-    const m = document.getElementById('tools-modal');
-    if (m) m.style.display = 'none';
-}
+function closeToolsModal() { const m = document.getElementById('tools-modal'); if (m) m.style.display = 'none'; }
 
 function switchToolsTab(tab) {
-    document.querySelectorAll('.tool-tab-btn').forEach(b => {
-        b.style.background = '#0c0e12';
-        b.style.color = '#a0a6b5';
-        b.style.borderColor = '#1a1d2e';
-    });
+    document.querySelectorAll('.tool-tab-btn').forEach(b => b.classList.remove('active'));
     const active = document.getElementById(`tab-tool-${tab}`);
-    if (active) {
-        active.style.background = '#20222b';
-        active.style.color = '#fff';
-        active.style.borderColor = '#484d5c';
-    }
+    if (active) active.classList.add('active');
     document.querySelectorAll('.tool-panel').forEach(p => { p.style.display = 'none'; });
     const panel = document.getElementById(`tool-panel-${tab}`);
     if (panel) panel.style.display = 'flex';
 }
 
-function loadCfoPreset() {
-    const mode = document.getElementById('tool-cfo-mode').value;
-    document.getElementById('tool-cfo-input').value = CFO_PRESETS[mode] || CFO_PRESETS.runway;
-}
-
 function runToolCfo() {
     const mode = document.getElementById('tool-cfo-mode').value;
-    const raw = document.getElementById('tool-cfo-input').value;
     const out = document.getElementById('tools-output');
     if (demoMode) {
         out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` to use deterministic tools.';
         return;
     }
-    let data = raw;
-    try { data = JSON.parse(raw); } catch (_) { /* CSV fallback supported by backend */ }
-    out.textContent = 'Calculating...';
+    const data = {};
+    document.querySelectorAll('#cfo-fields input[data-cfo-key]').forEach(inp => {
+        data[inp.dataset.cfoKey] = parseFloat(inp.value) || 0;
+    });
+    out.textContent = TRANSLATIONS[currentLang].loading;
     fetch('/api/tools/cfo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, data })
     })
         .then(r => r.json())
-        .then(d => { out.innerHTML = d.error ? `<span style="color:#ef4444">${escapeHtml(d.error)}</span>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
+        .then(d => { out.innerHTML = d.error ? `<p style="color:#ef4444">${escapeHtml(d.error)}</p>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
         .catch(err => { out.textContent = 'Error: ' + err.message; });
 }
 
@@ -864,14 +913,14 @@ function runToolSeo() {
         out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` for live SSRF-protected SEO audits.';
         return;
     }
-    out.textContent = 'Auditing URL...';
+    out.textContent = TRANSLATIONS[currentLang].loading;
     fetch('/api/tools/seo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url })
     })
         .then(r => r.json())
-        .then(d => { out.innerHTML = d.error ? `<span style="color:#ef4444">${escapeHtml(d.error)}</span>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
+        .then(d => { out.innerHTML = d.error ? `<p style="color:#ef4444">${escapeHtml(d.error)}</p>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
         .catch(err => { out.textContent = 'Error: ' + err.message; });
 }
 
@@ -883,14 +932,14 @@ function runToolDomain() {
         out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` for live DNS domain checks.';
         return;
     }
-    out.textContent = 'Checking DNS...';
+    out.textContent = TRANSLATIONS[currentLang].loading;
     fetch('/api/tools/domain', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ names })
     })
         .then(r => r.json())
-        .then(d => { out.innerHTML = d.error ? `<span style="color:#ef4444">${escapeHtml(d.error)}</span>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
+        .then(d => { out.innerHTML = d.error ? `<p style="color:#ef4444">${escapeHtml(d.error)}</p>` : parseMarkdown(d.markdown || JSON.stringify(d, null, 2)); })
         .catch(err => { out.textContent = 'Error: ' + err.message; });
 }
 
