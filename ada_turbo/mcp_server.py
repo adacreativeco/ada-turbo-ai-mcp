@@ -33,7 +33,8 @@ try:
     from mcp.server.mcpserver import Context, MCPServer  # type: ignore[import-not-found]
     MCP_SDK_MAJOR = 2
 except ImportError:  # pragma: no cover - fallback for mcp<2
-    from mcp.server.fastmcp import Context, FastMCP as MCPServer  # type: ignore[import-not-found]
+    from mcp.server.fastmcp import Context  # type: ignore[import-not-found]
+    from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[import-not-found]
     MCP_SDK_MAJOR = 1
 
 try:

@@ -12,7 +12,6 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-
 # ==============================================================================
 # SSRF PROTECTION HELPERS
 # ==============================================================================
