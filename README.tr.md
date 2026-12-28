@@ -1,13 +1,13 @@
-# ADA Turbo — Ajans İşletim Sistemi & Pixel Office
+# ADA Turbo v2.0 — Ajans İşletim Sistemi & Pixel Office
 
 <div align="center">
 
 [![MCP](https://img.shields.io/badge/MCP-Model_Context_Protocol-6366f1?style=for-the-badge&logo=anthropic&logoColor=white)](https://modelcontextprotocol.io/)
 [![PyPI](https://img.shields.io/pypi/v/ada-turbo-ai-mcp?style=for-the-badge&color=3775A9&logo=pypi&logoColor=white)](https://pypi.org/project/ada-turbo-ai-mcp/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![License](https://img.shields.io/badge/Lisans-PolyForm_NC-10b981?style=for-the-badge)](LICENSE)
+[![Lisans](https://img.shields.io/badge/Lisans-PolyForm_NC-10b981?style=for-the-badge)](LICENSE)
+[![Ticari](https://img.shields.io/badge/Ticari_Kullanım-getadaai.com-f97316?style=for-the-badge)](https://getadaai.com)
 [![Smithery](https://img.shields.io/badge/Smithery-Hazır-f59e0b?style=for-the-badge)](https://smithery.ai)
-[![GitHub Stars](https://img.shields.io/github/stars/adacreativeco/ada-turbo-ai-mcp?style=for-the-badge&color=ffd700)](https://github.com/adacreativeco/ada-turbo-ai-mcp/stargazers)
 [![Vaka Analizi](https://img.shields.io/badge/Vaka_Analizi-ADA_Creative_Co.-0ea5e9?style=for-the-badge&logo=safari&logoColor=white)](https://adacreative.co/vaka-analizleri/ada-turbo-mcp)
 
 <br/>
@@ -16,10 +16,12 @@
 
 <p align="center">
   <strong>IDE ortamınızı tam teşekküllü bir yaratıcı ajansa dönüştürün.</strong><br/>
-  ADA Turbo, <strong>ADA Creative Co.</strong> ajans işletim sistemini 26 uzman yapay zeka ajanıyla <strong>MCP (Model Context Protocol)</strong> üzerinden sunar ve bunu gerçek zamanlı retro CRT <strong>Pixel Office Görselleştiricisi</strong> ile birleştirir.
+  ADA Turbo, <strong>ADA Creative Co.</strong> ajans işletim sistemini <strong>26 uzman yapay zeka ajanıyla</strong> <strong>MCP (Model Context Protocol)</strong> üzerinden sunar ve gerçek zamanlı retro CRT <strong>Pixel Office Görselleştiricisi</strong> ile birleştirir.
 </p>
 
 </div>
+
+> **Ticari / Ajans / Startup Kullanımı:** Bu açık kaynak repo **PolyForm Noncommercial 1.0.0** lisanslıdır. Ticari, müşteri, ajans veya kurumsal kullanımlar için **[getadaai.com](https://getadaai.com)** üzerinden devam edebilirsiniz.
 
 ---
 
@@ -33,152 +35,67 @@
 
 | 🏢 Pixel Office Görselleştirici | 🧪 CRT İş Akışı Playground |
 | :---: | :---: |
-| ![Pixel Office Dashboard](dashboard_screenshot.png) | ![CRT Workflow Playground](playground_screenshot.png) |
+| ![Pixel Office Dashboard](docs/assets/dashboard_screenshot.webp) | ![CRT Workflow Playground](docs/assets/playground_screenshot.webp) |
 
 ---
 
-## ⚡ Hızlı Başlangıç (10 Saniyede Çalıştırın)
+## ⚡ Hızlı Başlangıç
 
 ### Seçenek A: `uvx` ile Kurulumsuz Çalıştırma (Önerilen)
-Depoyu klonlamadan ve sanal ortam kurmadan doğrudan çalıştırabilirsiniz:
-
 ```bash
 uvx ada-turbo-ai-mcp
 ```
-*(Yalnızca web görselleştiricisini açmak için: `uvx ada-turbo-ai-mcp --web`)*
+- Yalnızca web arayüzü: `uvx ada-turbo-ai-mcp --web`
+- Port açmadan sadece MCP stdio: `uvx ada-turbo-ai-mcp --no-web`
+- Uzak MCP Streamable HTTP: `uvx ada-turbo-ai-mcp --transport streamable-http --mcp-port 8001`
 
----
-
-### Seçenek B: Standart Git / Python
+### Seçenek B: Yerel Python / Docker
 ```bash
-# 1. Repoyu klonlayın
 git clone https://github.com/adacreativeco/ada-turbo-ai-mcp.git
 cd ada-turbo-ai-mcp
-
-# 2. Bağımlılıkları yükleyin
-pip install -r requirements.txt
-
-# 3. Birleşik Çift Modu Başlatın (MCP stdio + Web Görselleştirici)
+pip install -e .
 python server.py
 ```
-Tarayıcınızda [http://localhost:8000](http://localhost:8000) adresini açın (port meşgulse otomatik `8001`, `8002`... portuna geçer).
-
----
-
-## 🚀 Öne Çıkan Özellikler
-
-- **Birleşik Çift Modlu Mimari (Unified Dual-Mode):**
-  - **MCP Modu (Varsayılan):** `server.py` doğrudan çalıştırıldığında stdio üzerinden MCP sunucusu olarak başlar ve arka planda Pixel Office web sunucusunu da otomatik çalıştırır. Antigravity, Claude Code, Cursor, Claude Desktop ve Windsurf gibi tüm istemcilerle tam uyumludur.
-  - **Pixel Office Web Modu:** Retro CRT efektli yerel web arayüzünü bağımsız başlatır (`python server.py --web`).
-- **⚡ Server-Sent Events (SSE) ile Anlık Akış:**
-  - `/api/events` üzerinden 0ms gecikmeli olay yayını. IDE'nizde bir ajanı çağırdığınız anda web arayüzündeki karakter gerçek zamanlı olarak masasına yürür!
-- **🧠 Bağımsız Canlı LLM Entegrasyonu (Direct AI Engine):**
-  - Web arayüzü üzerinden doğrudan `/api/llm-generate` ile canlı yapay zeka modellerini çalıştırma:
-    - 🟢 **Dahili Şablon Motoru (Çevrimdışı):** İnternet veya API anahtarı olmadan profesyonel ajans iş akış şablonları.
-    - ✨ **Google Gemini:** `gemini-2.0-flash`, `gemini-1.5-flash`, `gemini-1.5-pro`
-    - 🧠 **OpenAI:** `gpt-4o-mini`, `gpt-4o`, `o3-mini`
-    - ⚡ **Anthropic Claude:** `claude-3-5-sonnet-20241022`, `claude-3-5-haiku-20241022`
-  - Güvenli yerel anahtar saklama (`localStorage`).
-- **Geliştirici Araçları (CRT Konsol Modalları):**
-  - **Playground (Workflow & Canlı AI Test Aracı):** Komut ve görev bağlamı seçerek ister dahili şablonlarla ister canlı LLM ile daktilo efektli çıktı üretimi.
-  - **AI Model Ayarları:** Sağlayıcı değiştirme, API anahtarı kaydetme ve hızlı model presetleri.
-  - **Kurulum Sihirbazı (Setup Wizard):** Cursor, Antigravity, Claude Desktop ve Claude Code için otomatik oluşturulan kopyalamaya hazır JSON yapılandırmaları.
-- **Piksel Karakter ve Animasyonlar:** 26 ajanın kendilerine ait nefes alma, göz kırpma ve yürüme animasyonları ofis katlarında gerçek zamanlı izlenebilir.
-- **Tam Çift Dilli Destek (TR / EN):** Tüm arayüz butonları, durum rozetleri, modallar, ajan promptları ve referans dosyaları tek tıkla dil değiştirir.
-
----
-
-## 🔌 IDE Entegrasyonu (MCP)
-
-### 1. Antigravity
-`mcp_config.json` dosyanıza ekleyin:
-```json
-{
-  "mcpServers": {
-    "ada-turbo": {
-      "command": "uvx",
-      "args": ["ada-turbo-ai-mcp"]
-    }
-  }
-}
-```
-
-### 2. Cursor
-`~/.cursor/mcp.json` (genel) veya proje kökündeki `.cursor/mcp.json` içine ekleyin:
-```json
-{
-  "mcpServers": {
-    "ada-turbo": {
-      "command": "uvx",
-      "args": ["ada-turbo-ai-mcp"]
-    }
-  }
-}
-```
-
-### 3. Claude Desktop
-`claude_desktop_config.json` dosyanıza ekleyin:
-```json
-{
-  "mcpServers": {
-    "ada-turbo": {
-      "command": "uvx",
-      "args": ["ada-turbo-ai-mcp"]
-    }
-  }
-}
-```
-
-### 4. Claude Code (CLI)
+Docker ile:
 ```bash
-claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
+docker build -t ada-turbo .
+docker run -p 8001:8001 -v ada_data:/data ada-turbo
 ```
-
-*(Not: Yerel klon üzerinden çalıştırmak isterseniz `"command": "uvx"` ve `"args": ["ada-turbo-ai-mcp"]` yerine `"command": "python"` ve `"args": ["/MUTLAK/YOL/server.py"]` yazabilirsiniz.)*
+Tarayıcınızda [http://127.0.0.1:8000](http://127.0.0.1:8000) adresini açın.
 
 ---
 
-## 👥 26 Ajans Rolü ve Departmanlar
+## 🚀 v2.0 Yenilikleri
 
-ADA Turbo, 5 ana departmanda 26 uzman ajanı bir araya getirir:
-
-1. **Strateji ve Marka:** Marka Direktörü, Marka Stratejisti, Tüketici İçgörü Lideri, İsimlendirme Uzmanı, Yaratıcı Teknolog.
-2. **Yaratıcı Ekip & Tasarım:** Yaratıcı Yönetmen (CD), Kıdemli Metin Yazarı, Sanat Yönetmeni (AD), UX/UI Tasarım Lideri, 3D / Motion Tasarımcısı.
-3. **Pazarlama & Büyüme:** Büyüme Pazarlaması Direktörü, Performans Pazarlama Uzmanı, SEO & İçerik Stratejisti, Sosyal Medya Lideri, CRM & Sadakat Yöneticisi.
-4. **Müşteri İlişkileri & Operasyon:** Müşteri İlişkileri Direktörü, Kıdemli Müşteri Yöneticisi, Ajans Prodüktörü, Operasyon Direktörü, Trafik Yöneticisi.
-5. **Analitik, Ürün & Teknoloji:** Veri & Analitik Lideri (CDO), Pazarlama Veri Analisti, Full-Stack Geliştirme Lideri, Yapay Zeka Çözüm Mimarı, QA & Dağıtım Lideri.
+- **Güvenlik Sertleştirmesi:** Varsayılan `127.0.0.1` bind, sadece localhost CORS, izinli statik dosya listesi, referans path traversal whitelist, SSRF IP engeli, Gemini `x-goog-api-key` header ve XSS-güvenli Markdown render.
+- **MCP SDK v1 & v2 Uyumu + MCP Apps:** `mcp>=2.0` (`MCPServer`) ve `mcp 1.x` (`FastMCP`) ile tam uyumlu. `ui://ada-turbo/pixel-office.html` gömülü MCP App (`ada_ofis`), 11 araç, 5+ kaynak ve 13 slash prompt içerir.
+- **Token Tasarruflu Bölüm Dilimleme:** `/copy tagline` çağrısı tüm departman yerine sadece Copywriter bölümünü gönderir (%65–80 token tasarrufu).
+- **İngilizce Alias & Serbest Metin Yönlendirme:** `/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager` veya doğrudan doğal dil görev tanımı desteklenir.
+- **Çoklu Ajan Pipeline'ları (`ada_pipeline`):** `lansman`, `kriz`, `buyume`, `yeni-urun`, `icerik-makinesi`.
+- **Kalıcı Marka Profili & Özel Ajanlar:** `.ada-turbo/brand.md` otomatik enjeksiyonu ve `.ada-turbo/agents/*.md` ile özel rol ekleme.
+- **Deterministik Araçlar (Sıfır Halüsinasyon):**
+  - `ada_cfo_hesapla`: Kesin MRR, NRR, GRR, LTV:CAC, Payback, P&L ve 4 senaryolu Runway hesabı.
+  - `ada_seo_denetle`: SSRF korumalı canlı URL SEO denetimi.
+  - `ada_marka_domain_kontrol`: Ön DNS domain ve sosyal medya handle kontrolü.
+- **Gerçek Token-by-Token LLM Streaming + Ollama / Özel Sağlayıcı:** Gemini, OpenAI, Anthropic Claude, Ollama veya özel OpenAI-uyumlu `base_url` üzerinden `/api/llm-stream`, `.env` anahtar desteği ve token/maliyet göstergesi.
+- **Çıktı Saklama & Kanban Onay Panosu:** `draft` → `qc` → `approved` takibi, `.md` indirme ve Slack / Discord / HTTPS webhook dışa aktarma.
+- **Modüler Frontend & Sprite Atlas:** 52 sprite strip tek bir **38.7 KB** atlasta (`static/sprite_atlas.png`), gece/gündüz modu, opsiyonel 8-bit sesler, katlanabilir paneller, sayfa yenilemede geçmiş yükleme ve GitHub Pages Demo Modu.
 
 ---
 
-## 📂 Mimari
+## 👥 26 Ajans Rolü (5 Departman)
 
-```
-ada-turbo-mcp/
-├── server.py                   ← Birleşik çift modlu giriş noktası (MCP + Web)
-├── index.html                  ← Retro CRT Pixel Office tek sayfa arayüzü
-├── pyproject.toml              ← Paket ayarları ve komut satırı bağlantıları
-├── smithery.yaml               ← Smithery.ai tek tıkla kurulum yapılandırması
-├── requirements.txt            ← Proje bağımlılıkları
-├── references/                 ← Çift dilli alan bilgi bankaları (.md)
-│   ├── strategy-brand.md / strateji-marka.md
-│   ├── creative-team.md / yaratici-ekip.md
-│   ├── marketing-growth.md / pazarlama-buyume.md
-│   ├── client-operations.md / musteri-operasyon.md
-│   └── analytics-product-tech.md / analitik-urun-teknik.md
-├── karakterler/                ← Piksel karakter görselleri ve üretim scriptleri
-├── animasyonlar/               ← Karakter yürüme/bekleme spritesheetleri ve GIF önizlemeleri
-├── office-bina/ & office-zon/  ← Prosedürel piksel ofis mimari bileşenleri
-├── skill/                      ← Paketlenmiş .skill dağıtım paketi
-└── src/                        ← Python modülleri
-    ├── mcp_server.py           ← FastMCP sunucu tanımları ve araç kayıtları
-    ├── web_server.py           ← Çok iş parçacıklı HTTP sunucusu, SSE yayını & LLM proxy
-    └── workflow_manager.py     ← Komut yönlendirme, olay dinleyicisi & şablonlar
-```
+1. **Strateji & Marka (2):** Strateji Direktörü (`/strateji`), Marka Stratejisti (`/marka`).
+2. **Yaratıcı Ekip (4):** Yaratıcı Direktör (`/yaratici`), Copywriter (`/copy`), Art Director (`/art`), Yapımcı (`/yapim`).
+3. **Pazarlama & Büyüme (8):** Performans Pazarlama (`/performans`), SEO (`/seo-altyapisi`), E-posta / CRM (`/email`), Growth Hacker (`/growth`), Sosyal Medya (`/sosyal`), İçerik Stratejisti (`/icerik`), Influencer (`/influencer`), Medya Planlama (`/medya`).
+4. **Müşteri & Operasyon (5):** Hesap Yöneticisi (`/hesap`), Proje Yöneticisi (`/proje`), Müşteri Başarısı (`/cs`), Kriz İletişimi (`/kriz`), PR (`/pr`).
+5. **Analitik, Ürün & Teknik (7):** Analitik (`/analitik`), CFO (`/cfo`), CEO / Ürün (`/ceo`), CTO (`/cto`), Kurmay Başkanı (`/cos`), İstihbarat (`/intel`), Müdür (`/mudur`).
 
 ---
 
 ## 📄 Lisans
 
-PolyForm Noncommercial License 1.0.0 kapsamında dağıtılmaktadır. Detaylar için [LICENSE](LICENSE) dosyasına bakabilirsiniz.
+- **Ticari Olmayan / Kişisel / Eğitim / Araştırma:** PolyForm Noncommercial License 1.0.0 — detaylar için [LICENSE](LICENSE).
+- **Ticari / Ajans / Startup / Kurumsal Kullanım:** **[getadaai.com](https://getadaai.com)**
 
 **[ADA Creative Co.](https://github.com/adacreativeco)** tarafından ❤️ ile geliştirilmiştir.

@@ -1,158 +1,214 @@
-import unittest
-import threading
-import urllib.request
+import asyncio
 import json
-import time
-from pathlib import Path
+import os
 import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.request
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.resolve()))
-sys.path.insert(0, str(Path(__file__).parent.parent.resolve() / "src"))
 
-from workflow_manager import (
+from ada_turbo import mcp_server as mcp_mod
+from ada_turbo.web_server import OfficeHTTPRequestHandler, RobustThreadingTCPServer, find_free_port
+from ada_turbo.workflow_manager import (
     WorkflowManager,
-    COMMAND_MAP,
-    REFERENCE_TITLES,
+    get_brand_profile,
+    get_deliverable,
+    list_deliverables,
+    log_agent_action,
     register_action_listener,
+    save_deliverable,
+    set_brand_profile,
     unregister_action_listener,
-    log_agent_action
+    update_deliverable_status,
 )
-from web_server import find_free_port, RobustThreadingTCPServer, OfficeHTTPRequestHandler
 
-class TestWorkflowManager(unittest.TestCase):
+
+class TestWorkflowAndMCP(unittest.TestCase):
     def setUp(self):
-        # Test için varsayılan workflow manager'ı kur
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_state = os.environ.get("ADA_TURBO_STATE_DIR")
+        os.environ["ADA_TURBO_STATE_DIR"] = self._tmp.name
         self.manager = WorkflowManager()
 
-    def test_resolve_command(self):
-        # Geçerli komutların çözülmesi
+    def tearDown(self):
+        if self._old_state is None:
+            os.environ.pop("ADA_TURBO_STATE_DIR", None)
+        else:
+            os.environ["ADA_TURBO_STATE_DIR"] = self._old_state
+        self._tmp.cleanup()
+
+    def test_resolve_command_and_aliases(self):
         self.assertEqual(self.manager.resolve_command("/copy"), "yaratici-ekip")
         self.assertEqual(self.manager.resolve_command("/cfo"), "analitik-urun-teknik")
-        self.assertEqual(self.manager.resolve_command("/strateji"), "strateji-marka")
-        
-        # Harf büyüklüğü duyarlılığı ve boşluk temizleme
         self.assertEqual(self.manager.resolve_command("  /COPY tagline  "), "yaratici-ekip")
-        self.assertEqual(self.manager.resolve_command("cfo"), "analitik-urun-teknik") # Slaşsız
-        
-        # Geçersiz komut
+        # English aliases
+        self.assertEqual(self.manager.resolve_command("/strategy brief"), "strateji-marka")
+        self.assertEqual(self.manager.resolve_command("/brand naming"), "strateji-marka")
+        self.assertEqual(self.manager.resolve_command("/seo"), "pazarlama-buyume")
+        self.assertEqual(self.manager.resolve_command("/crisis"), "musteri-operasyon")
+        self.assertEqual(self.manager.resolve_command("/manager"), "analitik-urun-teknik")
+        # Unknown slash command
         self.assertIsNone(self.manager.resolve_command("/gecersiz-komut"))
 
-    def test_load_reference_success(self):
-        # Var olan referansı yükleme
+    def test_free_text_intent_resolution(self):
+        cmd, slug, _ = self.manager.resolve_command_full("analyze SaaS runway and burn rate")
+        self.assertEqual(cmd, "/cfo")
+        self.assertEqual(slug, "analitik-urun-teknik")
+
+        cmd2, slug2, _ = self.manager.resolve_command_full("yeni ürün için tagline ve slogan yaz")
+        self.assertEqual(cmd2, "/copy")
+        self.assertEqual(slug2, "yaratici-ekip")
+
+    def test_section_slicing_reduces_tokens(self):
+        full = self.manager.load_reference("yaratici-ekip", lang="tr")
+        sliced = self.manager.load_agent_section("yaratici-ekip", "/copy", lang="tr")
+        self.assertIn("Copywriter", sliced)
+        self.assertNotIn("## Art Director", sliced)
+        self.assertLess(len(sliced), len(full) * 0.5)
+
+    def test_load_reference_success_and_failure(self):
         content = self.manager.load_reference("strateji-marka")
-        self.assertTrue(len(content) > 0)
         self.assertNotIn("[HATA]", content)
         self.assertIn("Strateji & Marka", content)
+        bad = self.manager.load_reference("olmayan-dosya")
+        self.assertTrue(bad.startswith("[HATA]"))
 
-    def test_load_reference_failure(self):
-        # Var olmayan referans
-        content = self.manager.load_reference("olmayan-dosya")
-        self.assertTrue(content.startswith("[HATA]"))
+    def test_get_workflow_tr_and_en(self):
+        wf_tr = self.manager.get_workflow("/copy tagline", "Lansman kampanyası")
+        self.assertIn("Lansman kampanyası", wf_tr)
+        self.assertIn("TEMEL DAVRANIŞ KURALLARI", wf_tr)
 
-    def test_get_workflow_success(self):
-        # Geçerli workflow üretme
-        workflow = self.manager.get_workflow("/copy tagline", "Lansman kampanyası")
-        self.assertIn("Lansman kampanyası", workflow)
-        self.assertIn("Yaratıcı Ekip", workflow)
-        self.assertIn("TEMEL DAVRANIŞ KURALLARI", workflow)
+        wf_en = self.manager.get_workflow("/strategy brief", "Launch campaign", lang="en")
+        self.assertIn("Launch campaign", wf_en)
+        self.assertIn("CORE BEHAVIOR RULES", wf_en)
+        self.assertIn("Strategy Director", wf_en)
 
-    def test_get_workflow_english(self):
-        # English workflow generation
-        workflow = self.manager.get_workflow("/copy tagline", "Launch campaign", lang="en")
-        self.assertIn("Launch campaign", workflow)
-        self.assertIn("Creative Team", workflow)
-        self.assertIn("CORE BEHAVIOR RULES", workflow)
-
-    def test_generate_output_english(self):
-        # English output generation translation
+    def test_generate_output_english_and_demo_banner(self):
         output = self.manager.generate_agent_output("cfo", "CFO", "/cfo mrr", "Launch", lang="en")
         self.assertIn("CFO MRR Movement & Revenue Analysis", output)
-        self.assertIn("Monthly MRR Flow Table", output)
+        self.assertIn("DEMO / OFFLINE TEMPLATE", output)
 
-    def test_get_workflow_invalid(self):
-        # Geçersiz komut durumunda hata mesajı döndürmesi
-        workflow = self.manager.get_workflow("/gecersiz-komut", "Lansman")
-        self.assertIn("bilinen bir ADA komutuna eşlenemedi", workflow)
+    def test_brand_profile_injection(self):
+        set_brand_profile("Brand: NovaPay\nAudience: EU CFOs", scope="global")
+        text, path = get_brand_profile()
+        self.assertIn("NovaPay", text)
+        self.assertIsNotNone(path)
+        wf = self.manager.get_workflow("/copy tagline", "Summer launch", log_action=False)
+        self.assertIn("NovaPay", wf)
 
-    def test_get_commands_list(self):
-        # Komut listesinin dönen yapısının kontrolü
-        commands = self.manager.get_commands_list()
-        self.assertIsInstance(commands, list)
-        self.assertTrue(len(commands) > 0)
-        
-        # İlk elemanın anahtar yapısı
-        first_item = commands[0]
-        self.assertIn("slug", first_item)
-        self.assertIn("title", first_item)
-        self.assertIn("commands", first_item)
+    def test_custom_user_agent_discovery(self):
+        agents_dir = Path(self._tmp.name) / "agents"
+        agents_dir.mkdir(parents=True, exist_ok=True)
+        (agents_dir / "hukuk.md").write_text("# Hukuk Danışmanı\nKVKK uyumluluk kontrol listesi.\n", encoding="utf-8")
+        wf = self.manager.get_workflow("/hukuk", "Sözleşme inceleme", log_action=False)
+        self.assertIn("KVKK uyumluluk kontrol listesi", wf)
 
-    def test_action_listener_and_sse_dispatch(self):
-        # SSE / Action Listener Event Tetikleme Testi
-        received_events = []
+    def test_pipeline_orchestration(self):
+        res = self.manager.get_pipeline_workflow("launch", "NovaPay v2", lang="en", log_action=True)
+        self.assertNotIn("error", res)
+        self.assertEqual(res["pipeline"], "lansman")
+        self.assertGreaterEqual(len(res["steps"]), 4)
+        self.assertIn("NovaPay v2", res["workflow"])
+
+    def test_deliverable_lifecycle(self):
+        saved = save_deliverable(
+            agent="CFO",
+            command="/cfo runway",
+            task="Q3 check",
+            markdown="# Runway Report\n\nAll good.",
+        )
+        self.assertEqual(saved["status"], "draft")
+        fetched = get_deliverable(saved["id"])
+        self.assertIsNotNone(fetched)
+        self.assertIn("Runway Report", fetched["markdown"])
+
+        updated = update_deliverable_status(saved["id"], "approved")
+        self.assertEqual(updated["status"], "approved")
+        items = list_deliverables(status="approved")
+        self.assertEqual(len(items), 1)
+
+    def test_action_listener_lifecycle(self):
+        received = []
         def listener(evt):
-            received_events.append(evt)
-
+            received.append(evt)
         register_action_listener(listener)
         try:
-            log_agent_action("Test Ajanı", "/test_komut", "Test Görevi")
-            self.assertTrue(len(received_events) > 0)
-            last_event = received_events[-1]
-            self.assertEqual(last_event.get("agent"), "Test Ajanı")
-            self.assertEqual(last_event.get("command"), "/test_komut")
-            self.assertEqual(last_event.get("type"), "agent_action")
+            log_agent_action("Test Ajanı", "/test", "Test Görevi", status="started")
+            log_agent_action("Test Ajanı", "/test", "Test Görevi", status="completed")
+            self.assertEqual(len(received), 2)
+            self.assertEqual(received[0]["status"], "started")
+            self.assertEqual(received[1]["status"], "completed")
         finally:
             unregister_action_listener(listener)
 
-    def test_find_free_port(self):
-        # Dinamik port bulucu testi
-        port = find_free_port(8000, max_tries=20)
-        self.assertIsInstance(port, int)
-        self.assertGreaterEqual(port, 8000)
+    def test_mcp_server_registrations(self):
+        tools = asyncio.run(mcp_mod.mcp.list_tools())
+        tool_names = {t.name for t in tools}
+        for expected in (
+            "ada_workflow",
+            "ada_pipeline",
+            "ada_komutlar",
+            "ada_kurallar",
+            "ada_marka_profili",
+            "ada_gecmis",
+            "ada_deliverables",
+            "ada_cfo_hesapla",
+            "ada_seo_denetle",
+            "ada_marka_domain_kontrol",
+            "ada_ofis",
+        ):
+            self.assertIn(expected, tool_names)
+
+        resources = asyncio.run(mcp_mod.mcp.list_resources())
+        uris = {str(r.uri) for r in resources}
+        self.assertIn("ui://ada-turbo/pixel-office.html", uris)
+        self.assertIn("ada://status", uris)
+
+        prompts = asyncio.run(mcp_mod.mcp.list_prompts())
+        self.assertGreaterEqual(len(prompts), 13)
 
     def test_live_web_server_endpoints(self):
-        # Canlı web sunucusu endpoint testleri
-        test_port = find_free_port(8950, max_tries=50)
-        httpd = RobustThreadingTCPServer(('', test_port), OfficeHTTPRequestHandler)
+        port = find_free_port(8950, max_tries=50)
+        httpd = RobustThreadingTCPServer(("127.0.0.1", port), OfficeHTTPRequestHandler)
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
         t.start()
         time.sleep(0.1)
-
         try:
-            # 1. /api/status GET
-            with urllib.request.urlopen(f"http://localhost:{test_port}/api/status", timeout=5) as res:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=5) as res:
                 self.assertEqual(res.status, 200)
-                data = json.loads(res.read().decode('utf-8'))
-                self.assertIn("history", data)
+                self.assertIn("history", json.loads(res.read().decode("utf-8")))
 
-            # 2. /api/commands GET
-            with urllib.request.urlopen(f"http://localhost:{test_port}/api/commands", timeout=5) as res:
-                self.assertEqual(res.status, 200)
-                data = json.loads(res.read().decode('utf-8'))
-                self.assertIsInstance(data, list)
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/config", timeout=5) as res:
+                cfg = json.loads(res.read().decode("utf-8"))
+                self.assertIn("uvx", cfg)
+                self.assertIn("local", cfg)
 
-            # 3. /api/llm-generate (Builtin Mode) POST
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/pipelines?lang=en", timeout=5) as res:
+                pipes = json.loads(res.read().decode("utf-8"))
+                self.assertGreaterEqual(len(pipes), 5)
+
             req_data = json.dumps({
                 "provider": "builtin",
                 "komut": "/copy tagline",
                 "gorev": "Test SaaS fintech lansmanı",
-                "lang": "tr"
-            }).encode('utf-8')
+                "lang": "tr",
+            }).encode("utf-8")
             req = urllib.request.Request(
-                f"http://localhost:{test_port}/api/llm-generate",
+                f"http://127.0.0.1:{port}/api/llm-stream",
                 data=req_data,
-                headers={"Content-Type": "application/json"}
+                headers={"Content-Type": "application/json"},
             )
             with urllib.request.urlopen(req, timeout=5) as res:
                 self.assertEqual(res.status, 200)
-                data = json.loads(res.read().decode('utf-8'))
-                self.assertIn("output", data)
-                self.assertEqual(data.get("provider"), "builtin")
-
+                body = res.read().decode("utf-8")
+                self.assertIn('"type": "delta"', body)
+                self.assertIn('"type": "done"', body)
         finally:
-            try:
-                httpd.shutdown()
-            except:
-                pass
+            httpd.shutdown()
             httpd.server_close()
 
 

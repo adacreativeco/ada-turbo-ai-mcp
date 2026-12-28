@@ -1,7 +1,7 @@
 [project]
 name = "ada-turbo-ai-mcp"
-version = "1.0.0"
-description = "ADA Creative Co. Agency OS delivers 20+ AI roles over MCP (Model Context Protocol) and a retro Pixel Office Web Visualizer."
+version = "2.0.0"
+description = "ADA Creative Co. Agency OS delivers 26 AI roles over MCP (Model Context Protocol) and a retro Pixel Office Web Visualizer."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "PolyForm-Noncommercial-1.0.0" }
@@ -12,6 +12,7 @@ keywords = [
     "mcp",
     "model-context-protocol",
     "mcp-server",
+    "mcp-apps",
     "ai-agents",
     "multi-agent",
     "pixel-art",
@@ -19,6 +20,7 @@ keywords = [
     "claude",
     "cursor",
     "antigravity",
+    "ollama",
     "llm",
     "gemini",
     "openai"
@@ -36,30 +38,45 @@ dependencies = [
     "mcp[cli]>=1.2.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "pyright>=1.1",
+    "pillow>=10.0",
+    "build>=1.2",
+    "twine>=5.0",
+]
+
 [project.urls]
 Homepage = "https://adacreative.co/vaka-analizleri/ada-turbo-mcp"
+"Commercial License" = "https://getadaai.com"
 Repository = "https://github.com/adacreativeco/ada-turbo-ai-mcp"
 Documentation = "https://github.com/adacreativeco/ada-turbo-ai-mcp#readme"
 "Case Study" = "https://adacreative.co/vaka-analizleri/ada-turbo-mcp"
 "Bug Tracker" = "https://github.com/adacreativeco/ada-turbo-ai-mcp/issues"
 
 [project.scripts]
-ada-turbo = "server:main"
-ada-turbo-ai-mcp = "server:main"
-ada-creative-co-mcp = "server:main"
+ada-turbo = "ada_turbo.cli:main"
+ada-turbo-ai-mcp = "ada_turbo.cli:main"
+ada-creative-co-mcp = "ada_turbo.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-include = [
-    "server.py",
-    "src/**/*.py",
-    "references/*.md",
-    "index.html",
-    "karakterler/**/*",
-    "animasyonlar/**/*",
-    "office-bina/**/*",
-    "office-zon/**/*"
-]
+packages = ["ada_turbo"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"index.html" = "ada_turbo/assets/index.html"
+"static" = "ada_turbo/assets/static"
+"references" = "ada_turbo/assets/references"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

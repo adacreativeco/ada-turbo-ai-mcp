@@ -7,3 +7,4 @@ startCommand:
     command: python
     args:
       - server.py
+      - --no-web

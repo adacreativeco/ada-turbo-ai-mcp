@@ -50,6 +50,7 @@ Read the reference file corresponding to the incoming `/command` or task, then g
 ### Marketing & Growth → `references/marketing-growth.md`
 | Command / Task | Agent |
 |---------------|------|
+| `/performans`, `/performans kampanya-rapor`, `/performans roas`, `/performans audit` | Performance Marketing |
 | `/seo-altyapisi` | SEO |
 | `/email esp-secim`, `/email welcome-sequence`, `/email nurture`, `/email abandoned`, `/email win-back`, `/email deliverability`, `/email gdpr-kvkk` | Email Marketing |
 | `/growth funnel-audit`, `/growth deney`, `/growth aktivasyon`, `/growth retention`, `/growth referral`, `/growth viral-loop`, `/growth churn`, `/growth metric-tree` | Growth Hacker |

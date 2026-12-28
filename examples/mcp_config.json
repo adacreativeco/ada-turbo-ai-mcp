@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "ada-turbo": {
-      "command": "python",
-      "args": ["/MUTLAK/YOL/ada-creative-co-mcp/server.py"]
+      "command": "uvx",
+      "args": ["ada-turbo-ai-mcp"]
     }
   }
 }

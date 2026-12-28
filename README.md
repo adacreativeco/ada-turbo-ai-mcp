@@ -1,4 +1,4 @@
-# ADA Turbo — Agency OS & Pixel Office
+# ADA Turbo v2.0 — Agency OS & Pixel Office
 
 <div align="center">
 
@@ -6,8 +6,8 @@
 [![PyPI](https://img.shields.io/pypi/v/ada-turbo-ai-mcp?style=for-the-badge&color=3775A9&logo=pypi&logoColor=white)](https://pypi.org/project/ada-turbo-ai-mcp/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-PolyForm_NC-10b981?style=for-the-badge)](LICENSE)
+[![Commercial](https://img.shields.io/badge/Commercial_Use-getadaai.com-f97316?style=for-the-badge)](https://getadaai.com)
 [![Smithery](https://img.shields.io/badge/Smithery-Ready-f59e0b?style=for-the-badge)](https://smithery.ai)
-[![GitHub Stars](https://img.shields.io/github/stars/adacreativeco/ada-turbo-ai-mcp?style=for-the-badge&color=ffd700)](https://github.com/adacreativeco/ada-turbo-ai-mcp/stargazers)
 [![Case Study](https://img.shields.io/badge/Case_Study-ADA_Creative_Co.-0ea5e9?style=for-the-badge&logo=safari&logoColor=white)](https://adacreative.co/vaka-analizleri/ada-turbo-mcp)
 
 <br/>
@@ -16,10 +16,12 @@
 
 <p align="center">
   <strong>Transform your IDE into a full-scale creative agency.</strong><br/>
-  ADA Turbo delivers the <strong>ADA Creative Co.</strong> agency operating system with 26 specialized AI roles via <strong>MCP (Model Context Protocol)</strong>, paired with a real-time retro CRT <strong>Pixel Office Visualizer</strong>.
+  ADA Turbo delivers the <strong>ADA Creative Co.</strong> agency operating system with <strong>26 specialized AI roles</strong> via <strong>MCP (Model Context Protocol)</strong>, paired with a real-time retro CRT <strong>Pixel Office Visualizer</strong>.
 </p>
 
 </div>
+
+> **Commercial / Agency / Startup Use:** This open-source repository is licensed under **PolyForm Noncommercial 1.0.0**. For commercial, client, agency, or enterprise usage, please use **[getadaai.com](https://getadaai.com)**.
 
 ---
 
@@ -33,65 +35,58 @@
 
 | 🏢 Pixel Office Visualizer | 🧪 CRT Workflow Playground |
 | :---: | :---: |
-| ![Pixel Office Dashboard](dashboard_screenshot_en.png) | ![CRT Workflow Playground](playground_screenshot_en.png) |
+| ![Pixel Office Dashboard](docs/assets/dashboard_screenshot_en.webp) | ![CRT Workflow Playground](docs/assets/playground_screenshot_en.webp) |
 
 ---
 
-## ⚡ Quick Start (Run in 10 Seconds)
+## ⚡ Quick Start
 
 ### Option A: Zero-Install with `uvx` (Recommended)
-You can run ADA Turbo instantly without cloning or managing virtual environments:
-
 ```bash
 uvx ada-turbo-ai-mcp
 ```
-*(Or launch just the web visualizer: `uvx ada-turbo-ai-mcp --web`)*
+- Web visualizer only: `uvx ada-turbo-ai-mcp --web`
+- Headless MCP only (no port opened): `uvx ada-turbo-ai-mcp --no-web`
+- Remote MCP Streamable HTTP: `uvx ada-turbo-ai-mcp --transport streamable-http --mcp-port 8001`
 
----
-
-### Option B: Standard Git / Python
+### Option B: Local Python / Docker
 ```bash
-# 1. Clone the repository
 git clone https://github.com/adacreativeco/ada-turbo-ai-mcp.git
 cd ada-turbo-ai-mcp
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Start Unified Dual-Mode (MCP stdio + Web Visualizer)
+pip install -e .
 python server.py
 ```
-Open [http://localhost:8000](http://localhost:8000) (auto-fallback to `8001`, `8002`... if occupied) in your browser.
+Or with Docker:
+```bash
+docker build -t ada-turbo .
+docker run -p 8001:8001 -v ada_data:/data ada-turbo
+```
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) (auto-fallback if busy).
 
 ---
 
-## 🚀 Key Features
+## 🚀 What's New in v2.0
 
-- **Unified Dual-Mode Architecture:**
-  - **MCP Mode (Default):** Runs as an MCP stdio server. Concurrently starts the Pixel Office Web Server in the background. Seamlessly connects to Antigravity, Claude Desktop, Cursor, Claude Code, and Windsurf.
-  - **Pixel Office Web Mode:** Starts a local, highly-optimized retro CRT-effect web workspace (`python server.py --web`).
-- **⚡ Real-Time Server-Sent Events (SSE):**
-  - Zero-latency event streaming (`/api/events`). When an agent is triggered in your IDE, the corresponding character visually walks to their desk in real-time!
-- **🧠 Direct Live LLM Engine:**
-  - Multi-provider AI execution directly in the browser via `/api/llm-generate`:
-    - 🟢 **Built-in Template Engine (Offline):** Instant access to professional agency workflow templates without API keys.
-    - ✨ **Google Gemini:** `gemini-2.0-flash`, `gemini-1.5-flash`, `gemini-1.5-pro`
-    - 🧠 **OpenAI:** `gpt-4o-mini`, `gpt-4o`, `o3-mini`
-    - ⚡ **Anthropic Claude:** `claude-3-5-sonnet-20241022`, `claude-3-5-haiku-20241022`
-  - Safe local credential storage in browser `localStorage`.
-- **Developer Tools (CRT Console Modals):**
-  - **Playground (Workflow & Live AI Tester):** Select commands and test tasks with offline templates or live LLM models with typewriter output.
-  - **AI Model Configurator:** Switch providers, enter API keys safely, and select model presets.
-  - **Setup Wizard:** Dynamically outputs ready-to-copy configuration blocks for Cursor, Antigravity, Claude Desktop, and Claude Code.
-- **Pixel Characters & Animations:** 26 unique agency characters with idle (breathing, blinking) and walking cycles across custom office floors.
-- **Full Bilingual Support (TR / EN):** One-click toggle for all UI elements, status badges, modals, agent prompts, and knowledge references.
+- **Hardened Local Security:** Binds to `127.0.0.1` by default, localhost-only CORS, strict static asset allowlist, reference path-traversal whitelist, SSRF IP blocking, `x-goog-api-key` header for Gemini, and XSS-safe Markdown escaping.
+- **MCP SDK v1 & v2 Ready + MCP Apps:** Runs seamlessly on both `mcp>=2.0` (`MCPServer`) and `mcp 1.x` (`FastMCP`). Ships an embedded `ui://ada-turbo/pixel-office.html` MCP App (`ada_ofis`), 11 annotated tools, 5+ resources, and 13 slash prompts.
+- **Token-Efficient Section Slicing:** Calling `/copy tagline` sends only the Copywriter section (~65–80% fewer prompt tokens than the full department doc).
+- **English Command Aliases & Free-Text Intent Routing:** Use `/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager`, or natural-language tasks directly in `ada_workflow`.
+- **Multi-Agent Pipelines (`ada_pipeline`):** Built-in chains for `launch`, `crisis`, `growth`, `new-product`, and `content-engine`.
+- **Persistent Brand Profile & Custom Agents:** Auto-inject `.ada-turbo/brand.md` into every workflow and drop custom roles into `.ada-turbo/agents/*.md`.
+- **Deterministic Zero-Hallucination Tools:**
+  - `ada_cfo_hesapla`: Exact MRR, NRR, GRR, LTV:CAC, Payback, P&L, and 4-scenario Runway math.
+  - `ada_seo_denetle`: SSRF-protected live URL SEO audit (`title`, meta, canonical, H1, OG, `alt`, `robots.txt`, `sitemap.xml`).
+  - `ada_marka_domain_kontrol`: Preliminary DNS & social handle availability check.
+- **Real Token-by-Token LLM Streaming + Ollama / Custom Provider:** Stream live from Gemini, OpenAI, Anthropic Claude, Ollama, or any OpenAI-compatible endpoint via `/api/llm-stream` with token/cost estimates and `.env` key auto-detection.
+- **Deliverables Kanban & Webhook Export:** Save real outputs (`draft` → `qc` → `approved`), download `.md`, or push to Slack / Discord / HTTPS webhooks.
+- **Fast Modular Frontend + Sprite Atlas:** 52 sprite strips packed into a single **38.7 KB** atlas (`static/sprite_atlas.png`), Day/Night theme, optional 8-bit Web Audio chiptune sounds, collapsible panels, history hydration, and standalone GitHub Pages Demo Mode.
 
 ---
 
 ## 🔌 IDE Integration (MCP)
 
-### 1. Antigravity
-Add to your `mcp_config.json`:
+Add to Antigravity (`mcp_config.json`), Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`), or Claude Desktop (`claude_desktop_config.json`):
+
 ```json
 {
   "mcpServers": {
@@ -103,82 +98,49 @@ Add to your `mcp_config.json`:
 }
 ```
 
-### 2. Cursor
-Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project-level):
-```json
-{
-  "mcpServers": {
-    "ada-turbo": {
-      "command": "uvx",
-      "args": ["ada-turbo-ai-mcp"]
-    }
-  }
-}
-```
-
-### 3. Claude Desktop
-Add to your `claude_desktop_config.json`:
-```json
-{
-  "mcpServers": {
-    "ada-turbo": {
-      "command": "uvx",
-      "args": ["ada-turbo-ai-mcp"]
-    }
-  }
-}
-```
-
-### 4. Claude Code (CLI)
+Claude Code CLI:
 ```bash
 claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 ```
 
-*(Note: If using local clone, replace `"command": "uvx"` and `"args": ["ada-turbo-ai-mcp"]` with `"command": "python"` and `"args": ["/ABSOLUTE/PATH/server.py"]`)*
-
 ---
 
-## 👥 26 Agency Roles & Specializations
+## 👥 All 26 Agency Roles (5 Departments)
 
-ADA Turbo organizes 26 specialized agents across 5 key departments:
-
-1. **Strategy & Brand:** Brand Director, Brand Strategist, Consumer Insight Lead, Naming Specialist, Creative Technologist.
-2. **Creative & Design:** Creative Director, Senior Copywriter, Art Director, UX/UI Lead, 3D/Motion Designer.
-3. **Marketing & Growth:** Growth Marketing Director, Performance Marketing Specialist, SEO/Content Strategist, Social Media Lead, CRM & Retention Manager.
-4. **Client & Operations:** Account Director, Senior Account Manager, Agency Producer, Operations Director, Traffic Manager.
-5. **Analytics & Tech:** Chief Data Officer, Marketing Data Analyst, Full-Stack Lead, AI Solutions Architect, QA & Delivery Lead.
+1. **Strategy & Brand (2):** Strategy Director (`/strateji`, `/strategy`), Brand Strategist (`/marka`, `/brand`).
+2. **Creative Team (4):** Creative Director (`/yaratici`, `/creative`), Copywriter (`/copy`), Art Director (`/art`), Producer (`/yapim`, `/producer`).
+3. **Marketing & Growth (8):** Performance Marketing (`/performans`, `/performance`), SEO Specialist (`/seo-altyapisi`, `/seo`), Email & CRM (`/email`), Growth Hacker (`/growth`), Social Media (`/sosyal`, `/social`), Content Strategist (`/icerik`, `/content`), Influencer Lead (`/influencer`), Media Planner (`/medya`, `/media`).
+4. **Client & Operations (5):** Account Manager (`/hesap`, `/account`), Project Manager (`/proje`, `/project`), Customer Success (`/cs`), Crisis Comms (`/kriz`, `/crisis`), PR Specialist (`/pr`).
+5. **Analytics, Product & Tech (7):** Analytics (`/analitik`, `/analytics`), CFO (`/cfo`), CEO / Product (`/ceo`), CTO (`/cto`), Chief of Staff (`/cos`), Intelligence (`/intel`), Manager / Orchestrator (`/mudur`, `/manager`).
 
 ---
 
 ## 📂 Architecture
 
 ```
-ada-turbo-mcp/
-├── server.py                   ← Unified dual-mode entry point (MCP + Web)
-├── index.html                  ← Retro CRT Pixel Office single-page UI
-├── pyproject.toml              ← Package metadata & entry points
-├── smithery.yaml               ← Smithery.ai 1-click install configuration
-├── requirements.txt            ← Project dependencies
-├── references/                 ← Bilingual domain knowledge bases (.md)
-│   ├── strategy-brand.md / strateji-marka.md
-│   ├── creative-team.md / yaratici-ekip.md
-│   ├── marketing-growth.md / pazarlama-buyume.md
-│   ├── client-operations.md / musteri-operasyon.md
-│   └── analytics-product-tech.md / analitik-urun-teknik.md
-├── karakterler/                ← Pixel character graphics and generator scripts
-├── animasyonlar/               ← Character walk/idle spritesheets & GIF previews
-├── office-bina/ & office-zon/  ← Procedural pixel art building generation assets
-├── skill/                      ← Pre-packaged .skill distribution bundle
-└── src/                        ← Python modules
-    ├── mcp_server.py           ← FastMCP server definitions & tool registrations
-    ├── web_server.py           ← Multi-threaded HTTP server, SSE broadcaster & LLM proxy
-    └── workflow_manager.py     ← Command routing, action listener dispatch & templates
+ada-turbo-ai-mcp/
+├── ada_turbo/                  ← Installable Python package
+│   ├── catalog.py              ← Single source of truth (26 roles, aliases, intents, pipelines)
+│   ├── paths.py                ← State dir (~/.ada-turbo), .env loader, UTF-8 stdio guard
+│   ├── workflow_manager.py     ← Slicing, brand profile, custom agents, deliverables, atomic state
+│   ├── tools_engine.py         ← Deterministic CFO math, SEO auditor, DNS checker
+│   ├── mcp_server.py           ← Dual v1/v2 MCP server + MCP App + 13 prompts
+│   ├── web_server.py           ← Hardened HTTP/SSE server, LLM streaming, webhooks
+│   ├── evals.py                ← Prompt/output quality eval suite
+│   └── cli.py                  ← Unified CLI (--web, --no-web, --transport, --host)
+├── static/                     ← Modular CSS, JS & 38.7 KB sprite atlas
+├── references/                 ← Bilingual markdown knowledge bases (single source of truth)
+├── scripts/                    ← build_sprite_atlas.py & sync_skill.py
+├── docs/assets/                ← Optimized WebP screenshots
+├── tests/                      ← Unit, security, tools, catalog-sync & eval tests
+└── server.py                   ← Backward-compatible launcher shim
 ```
 
 ---
 
 ## 📄 License
 
-Distributed under the PolyForm Noncommercial License 1.0.0. See [LICENSE](LICENSE) for details.
+- **Noncommercial / Personal / Educational / Research:** PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE).
+- **Commercial / Agency / Startup / Enterprise Use:** **[getadaai.com](https://getadaai.com)**
 
 Developed with ❤️ by **[ADA Creative Co.](https://github.com/adacreativeco)**

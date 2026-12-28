@@ -55,6 +55,7 @@ Gelen `/komut` veya görev türüne göre referans dosyasını oku, ardından ü
 ### Pazarlama & Büyüme → `references/pazarlama-buyume.md`
 | Komut / Görev | Ajan |
 |---------------|------|
+| `/performans`, `/performans kampanya-rapor`, `/performans roas`, `/performans audit` | Performans Pazarlama |
 | `/seo-altyapisi` | SEO |
 | `/email esp-secim`, `/email welcome-sequence`, `/email nurture`, `/email abandoned`, `/email win-back`, `/email deliverability`, `/email gdpr-kvkk` | E-posta Pazarlama |
 | `/growth funnel-audit`, `/growth deney`, `/growth aktivasyon`, `/growth retention`, `/growth referral`, `/growth viral-loop`, `/growth churn`, `/growth metric-tree` | Growth Hacker |

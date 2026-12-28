@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to **ADA Turbo** are documented in this file.
+
+## [2.0.0] — 2026-12-28
+
+### Added
+- **Clean `ada_turbo/` Python package** with wheel hygiene (no GIFs, no legacy top-level `src/` or `server.py` leak into `site-packages`).
+- **Dual MCP SDK v1 & v2 compatibility** (`MCPServer` on `mcp>=2.0`, `FastMCP` fallback on `mcp 1.x`).
+- **MCP App (`ui://ada-turbo/pixel-office.html`)** via `ada_ofis` tool with Antigravity side-pane/global entrypoints.
+- **12 dedicated slash prompts** in addition to `ada`.
+- **Multi-agent pipelines** (`ada_pipeline`, `/api/pipelines`, `/api/pipeline`): `lansman`/`launch`, `kriz`/`crisis`, `buyume`/`growth`, `yeni-urun`/`new-product`, `icerik-makinesi`/`content-engine`.
+- **Token-efficient section slicing**: `get_workflow()` slices only the requested agent's H2 section (~65–80% smaller prompts).
+- **English command aliases** (`/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager`, etc.) and **free-text natural-language intent routing**.
+- **Persistent Brand Profile** (`.ada-turbo/brand.md`, `ada_marka_profili`, UI editor modal) auto-injected into workflows.
+- **Custom User Agents** loaded from `.ada-turbo/agents/*.md`.
+- **Deterministic Zero-Hallucination Tools**: `ada_cfo_hesapla` (exact MRR/NRR/GRR/LTV:CAC/Runway/P&L), `ada_seo_denetle` (SSRF-protected live URL SEO audit), and `ada_marka_domain_kontrol` (preliminary DNS domain & handle check).
+- **Deliverables Store & Kanban Approval Board** (`draft` → `qc` → `approved`), `.md` download, and Slack/Discord/HTTPS webhook export.
+- **Real token-by-token LLM streaming** (`POST /api/llm-stream`), **Ollama / OpenAI-compatible custom provider**, `.env` auto-loading, and live token/cost usage tracking.
+- **Sprite Atlas** (`static/sprite_atlas.png`, 38.7 KB — 1 request instead of 52) and **modular frontend** (`static/css/main.css`, `static/js/*`).
+- **UX upgrades**: Day/Night theme, optional 8-bit Web Audio chiptune sounds, thought/completion bubbles, collapsible side panels, history hydration on load, `uvx`/Local Setup toggle, bilingual search, and standalone GitHub Pages Demo Mode.
+- **CLI enhancements**: `--no-web`, `--host`, `--transport {stdio,streamable-http,sse}`, `--mcp-port`.
+- **Security hardening**: `127.0.0.1` default bind, localhost-only CORS, strict static asset allowlist, path traversal whitelist on `load_reference`, SSRF IP blocking, Gemini `x-goog-api-key` header, and XSS-safe Markdown escaping in the frontend.
+- **Prompt Eval Suite** (`ada_turbo/evals.py`), **CI & Pages workflows**, **Dockerfile**, and **community templates**.
+- **Commercial License** guidance directing commercial/agency/enterprise users to **https://getadaai.com**.
+
+### Changed
+- Runtime state moved to `~/.ada-turbo/agent_status.json` (`ADA_TURBO_STATE_DIR` override) with `threading.Lock` + atomic writes and cross-process SSE file watcher.
+- Root PNG screenshots converted to optimized WebP under `docs/assets/` (87.6% size reduction).
+- Synced `references/*.md` → `skill/kaynak/references/*.md`, fixed missing `/performans` entry in `SKILL.md` / `SKILL_en.md`, and rebuilt `skill/ada-turbo-skill.skill`.
+
+## [1.0.0]
+- Initial release with 26 agency roles, MCP stdio server, SSE Pixel Office Visualizer, and multi-provider LLM tester.

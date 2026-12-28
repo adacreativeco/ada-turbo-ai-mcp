@@ -1,0 +1,15 @@
+.git
+__pycache__
+*.pyc
+dist
+build
+*.egg-info
+.venv
+venv
+agent_status.json
+animasyonlar
+karakterler
+office-bina
+office-zon
+docs
+.env
