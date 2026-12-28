@@ -1,5 +1,5 @@
 /* ================================================================
-   ADA TURBO v2.0.1 — XSS-SAFE API, STREAMING, KANBAN, TOOLS & TOAST
+   ADA TURBO v2.1.0 — XSS-SAFE API, STREAMING, KANBAN, TOOLS & TOAST
    ================================================================ */
 let sseSource = null;
 let sseActive = false;
@@ -9,6 +9,10 @@ let setupMode = 'uvx';
 let cachedConfig = null;
 let currentAIProvider = 'builtin';
 let envKeyStatus = {};
+let playgroundViewMode = 'preview';
+let playgroundRawText = '';
+let cachedDeliverables = [];
+let activeCustomAgentSlug = '';
 
 /* ---- XSS Safety Helpers ---- */
 function escapeHtml(str) {
@@ -110,6 +114,10 @@ function hydrateHistory() {
             demoMode = false;
             const pill = document.getElementById('demo-pill');
             if (pill) pill.style.display = 'none';
+            if (data && data.version) {
+                const vp = document.getElementById('app-version-pill');
+                if (vp) vp.textContent = `v${data.version}`;
+            }
             if (data && Array.isArray(data.history) && data.history.length > 0) {
                 activityLog = [];
                 data.history.slice(0, 20).reverse().forEach(h => {
@@ -222,6 +230,13 @@ function fetchFallbackTemplateOutput(slug, command, task, output) {
         .catch(err => {
             if (output) output.innerHTML = `<p style="color:#ef4444">${escapeHtml('Connection Error: ' + err.message)}</p>`;
         });
+}
+
+function copyActiveTerminalMd() {
+    if (!activeTerminalContext || !activeTerminalContext.markdown) return;
+    navigator.clipboard.writeText(activeTerminalContext.markdown)
+        .then(() => showToast(TRANSLATIONS[currentLang].copied, 'ok'))
+        .catch(() => showToast('Copy failed', 'err'));
 }
 
 function downloadActiveTerminalMd() {
@@ -342,8 +357,9 @@ function openPlaygroundModal() {
         }
         Promise.all([
             fetch(`/api/commands?lang=${currentLang.toLowerCase()}`).then(r => r.json()),
-            fetch(`/api/pipelines?lang=${currentLang.toLowerCase()}`).then(r => r.json()).catch(() => [])
-        ]).then(([cmds, pipes]) => {
+            fetch(`/api/pipelines?lang=${currentLang.toLowerCase()}`).then(r => r.json()).catch(() => []),
+            fetch('/api/custom-agents').then(r => r.json()).catch(() => [])
+        ]).then(([cmds, pipes, customs]) => {
             select.innerHTML = '';
             if (Array.isArray(pipes) && pipes.length > 0) {
                 const pg = document.createElement('optgroup');
@@ -355,6 +371,17 @@ function openPlaygroundModal() {
                     pg.appendChild(opt);
                 });
                 select.appendChild(pg);
+            }
+            if (Array.isArray(customs) && customs.length > 0) {
+                const cg = document.createElement('optgroup');
+                cg.label = currentLang === 'TR' ? 'Özel Ajanlar' : 'Custom Agents';
+                customs.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.command;
+                    opt.textContent = `${c.command} (${c.name})`;
+                    cg.appendChild(opt);
+                });
+                select.appendChild(cg);
             }
             cmds.forEach(item => {
                 const og = document.createElement('optgroup');
@@ -398,49 +425,70 @@ function closePlaygroundModal() {
     if (modal) modal.style.display = 'none';
 }
 
+function setPlaygroundViewMode(mode) {
+    playgroundViewMode = mode === 'raw' ? 'raw' : 'preview';
+    const bPrev = document.getElementById('btn-pg-preview');
+    const bRaw = document.getElementById('btn-pg-raw');
+    if (bPrev) bPrev.classList.toggle('active', playgroundViewMode === 'preview');
+    if (bRaw) bRaw.classList.toggle('active', playgroundViewMode === 'raw');
+    renderPlaygroundOutput();
+}
+
+function renderPlaygroundOutput(textOverride = null, streaming = false) {
+    if (textOverride !== null) playgroundRawText = String(textOverride);
+    const output = document.getElementById('playground-output');
+    if (!output) return;
+    if (playgroundViewMode === 'preview' && playgroundRawText) {
+        output.classList.add('md-output');
+        output.innerHTML = parseMarkdown(playgroundRawText) + (streaming ? '<span class="terminal-cursor"></span>' : '');
+    } else {
+        output.classList.remove('md-output');
+        output.textContent = playgroundRawText;
+    }
+    if (streaming) output.scrollTop = output.scrollHeight;
+}
+
 function runPlaygroundWorkflow() {
     const sel = document.getElementById('play-command').value;
     const gorev = document.getElementById('play-task').value;
-    const output = document.getElementById('playground-output');
     if (!sel) return;
     if (sel.startsWith('pipeline:')) { runPlaygroundPipeline(); return; }
     if (demoMode) {
-        output.textContent = `[DEMO MODE] Command: ${sel}\nContext: ${gorev}\n\nRun locally: uvx ada-turbo-ai-mcp`;
+        renderPlaygroundOutput(`# Demo Mode\n- Command: \`${sel}\`\n- Context: ${gorev || '—'}\n\nRun locally: \`uvx ada-turbo-ai-mcp\``);
         return;
     }
-    output.textContent = TRANSLATIONS[currentLang].generating;
+    renderPlaygroundOutput(TRANSLATIONS[currentLang].generating);
     fetch('/api/workflow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ komut: sel, gorev, lang: currentLang.toLowerCase() })
     })
         .then(r => r.json())
-        .then(data => { output.textContent = data.workflow || data.error || ''; })
-        .catch(err => { output.textContent = 'Error: ' + err.message; });
+        .then(data => { renderPlaygroundOutput(data.workflow || data.error || ''); })
+        .catch(err => { renderPlaygroundOutput('Error: ' + err.message); });
 }
 
 function runPlaygroundPipeline() {
     const sel = document.getElementById('play-command').value;
     const gorev = document.getElementById('play-task').value;
-    const output = document.getElementById('playground-output');
     const pipeId = sel.startsWith('pipeline:') ? sel.slice(9) : 'lansman';
 
     if (demoMode) {
         const found = DEMO_PIPELINES.find(p => p.id === pipeId) || DEMO_PIPELINES[0];
         found.agents.forEach((ag, i) => setTimeout(() => triggerWork(ag, `[${pipeId}]`, gorev || 'Demo pipeline'), i * 350));
-        output.textContent = `[DEMO PIPELINE] ${found.title_en}\nAgents: ${found.agents.join(' -> ')}`;
+        renderPlaygroundOutput(`# Demo Pipeline: ${found.title_en}\n- Agents: ${found.agents.join(' -> ')}`);
         return;
     }
 
-    output.textContent = TRANSLATIONS[currentLang].generating;
+    renderPlaygroundOutput(TRANSLATIONS[currentLang].generating);
     fetch('/api/pipeline', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pipeline: pipeId, gorev, lang: currentLang.toLowerCase() })
     })
         .then(r => r.json())
-        .then(data => { output.textContent = data.workflow || data.error || ''; })
-        .catch(err => { output.textContent = 'Error: ' + err.message; });
+        .then(data => { renderPlaygroundOutput(data.workflow || data.error || ''); })
+        .catch(err => { renderPlaygroundOutput('Error: ' + err.message); });
 }
 
 function runPlaygroundLiveAI() {
@@ -453,14 +501,15 @@ function runPlaygroundLiveAI() {
     if (!komut) return;
 
     if (demoMode) {
-        output.textContent = '[DEMO MODE] Run `uvx ada-turbo-ai-mcp` locally to stream from Gemini, OpenAI, Claude, or Ollama.';
+        renderPlaygroundOutput('# Demo Mode\nRun `uvx ada-turbo-ai-mcp` locally to stream from Gemini, OpenAI, Claude, or Ollama.');
         return;
     }
 
     const conf = getAIConfig();
     btn.disabled = true;
     btn.textContent = TRANSLATIONS[currentLang].live_ai_generating;
-    output.textContent = '';
+    playgroundRawText = '';
+    renderPlaygroundOutput('', true);
     if (usageBar) usageBar.textContent = '';
 
     streamLLMRequest(
@@ -474,13 +523,14 @@ function runPlaygroundLiveAI() {
             lang: currentLang.toLowerCase()
         },
         (chunk) => {
-            output.textContent += chunk;
-            output.scrollTop = output.scrollHeight;
+            playgroundRawText += chunk;
+            renderPlaygroundOutput(playgroundRawText, true);
         },
         (doneEvt) => {
             btn.disabled = false;
             btn.textContent = TRANSLATIONS[currentLang].run_live_ai;
-            output.scrollTop = 0;
+            renderPlaygroundOutput(doneEvt.output || playgroundRawText, false);
+            if (output) output.scrollTop = 0;
             const u = doneEvt.usage || {};
             if (usageBar) {
                 usageBar.textContent = `Model: ${doneEvt.model || conf.provider} · Tokens: ${u.input_tokens || 0}→${u.output_tokens || 0} · Est: $${u.cost_usd || 0} · ID: ${doneEvt.deliverable_id || '-'}`;
@@ -490,14 +540,14 @@ function runPlaygroundLiveAI() {
         (errMsg) => {
             btn.disabled = false;
             btn.textContent = TRANSLATIONS[currentLang].run_live_ai;
-            output.textContent = `Error: ${errMsg}`;
+            renderPlaygroundOutput(`Error: ${errMsg}`, false);
             if (window.ADAAudio) window.ADAAudio.playError();
         }
     );
 }
 
 function copyPlaygroundOutput() {
-    const text = document.getElementById('playground-output').textContent;
+    const text = playgroundRawText || document.getElementById('playground-output').textContent;
     navigator.clipboard.writeText(text).then(() => showToast(TRANSLATIONS[currentLang].copied, 'ok'));
 }
 
@@ -508,6 +558,8 @@ function openSetupModal() {
     const uvxDefault = {
         antigravity: { mcpServers: { "ada-turbo": { command: "uvx", args: ["ada-turbo-ai-mcp"] } } },
         cursor: { mcpServers: { "ada-turbo": { command: "uvx", args: ["ada-turbo-ai-mcp"] } } },
+        windsurf: { mcpServers: { "ada-turbo": { command: "uvx", args: ["ada-turbo-ai-mcp"] } } },
+        vscode: { servers: { "ada-turbo": { type: "stdio", command: "uvx", args: ["ada-turbo-ai-mcp"] } } },
         claude_desktop: { mcpServers: { "ada-turbo": { command: "uvx", args: ["ada-turbo-ai-mcp"] } } },
         claude_code: "claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp"
     };
@@ -537,6 +589,8 @@ function renderSetupConfigs() {
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = typeof val === 'string' ? val : JSON.stringify(val, null, 2); };
     set('code-antigravity', block.antigravity);
     set('code-cursor', block.cursor);
+    set('code-windsurf', block.windsurf || block.cursor);
+    set('code-vscode', block.vscode || { servers: { "ada-turbo": { type: "stdio", command: "uvx", args: ["ada-turbo-ai-mcp"] } } });
     set('code-claudedesktop', block.claude_desktop);
     set('code-claudecode', block.claude_code);
 }
@@ -664,6 +718,47 @@ function toggleKeyVisibility() {
     if (btn) btn.textContent = show ? TRANSLATIONS[currentLang].hide_key : TRANSLATIONS[currentLang].show_key;
 }
 
+function testAIConnection() {
+    const st = document.getElementById('ai-test-status');
+    const btn = document.getElementById('btn-test-ai');
+    const t = TRANSLATIONS[currentLang];
+    if (demoMode) {
+        if (st) { st.className = 'status-msg'; st.textContent = 'Demo Mode (offline)'; }
+        return;
+    }
+    const payload = {
+        provider: currentAIProvider,
+        apiKey: document.getElementById('ai-api-key').value.trim(),
+        model: document.getElementById('ai-model-name').value.trim(),
+        baseUrl: (document.getElementById('ai-base-url') || {}).value || ''
+    };
+    if (btn) btn.disabled = true;
+    if (st) { st.className = 'status-msg'; st.textContent = t.testing_connection; }
+    fetch('/api/llm-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+        .then(r => r.json())
+        .then(d => {
+            if (btn) btn.disabled = false;
+            if (d.ok) {
+                const msg = `OK · ${d.model || d.provider} · ${d.latency_ms ?? 0}ms`;
+                if (st) { st.className = 'status-msg'; st.textContent = msg; }
+                showToast(msg, 'ok');
+            } else {
+                const err = d.error || 'Connection failed';
+                if (st) { st.className = 'status-msg err'; st.textContent = err; }
+                showToast(err, 'err');
+            }
+        })
+        .catch(err => {
+            if (btn) btn.disabled = false;
+            if (st) { st.className = 'status-msg err'; st.textContent = err.message; }
+            showToast(err.message, 'err');
+        });
+}
+
 function saveAndApplyAISettings() {
     localStorage.setItem('ada_ai_provider', currentAIProvider);
     localStorage.setItem('ada_ai_key', document.getElementById('ai-api-key').value.trim());
@@ -676,7 +771,18 @@ function saveAndApplyAISettings() {
     setTimeout(closeAIEngineModal, 450);
 }
 
-/* ---- Brand Profile Modal ---- */
+/* ---- Brand Profile & Custom Agents Modal ---- */
+function switchBrandTab(tab) {
+    document.querySelectorAll('.brand-tab-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById(`tab-brand-${tab}`);
+    if (btn) btn.classList.add('active');
+    const pProf = document.getElementById('brand-panel-profile');
+    const pCust = document.getElementById('brand-panel-custom');
+    if (pProf) pProf.style.display = tab === 'profile' ? 'flex' : 'none';
+    if (pCust) pCust.style.display = tab === 'custom' ? 'flex' : 'none';
+    if (tab === 'custom') refreshCustomAgents();
+}
+
 function openBrandModal() {
     const modal = document.getElementById('brand-modal');
     if (modal) modal.style.display = 'flex';
@@ -720,6 +826,108 @@ function saveBrandProfile() {
         .catch(err => { if (st) st.textContent = 'Error: ' + err.message; });
 }
 
+function resetCustomAgentForm() {
+    activeCustomAgentSlug = '';
+    const slugEl = document.getElementById('custom-agent-slug');
+    const contEl = document.getElementById('custom-agent-content');
+    const st = document.getElementById('custom-agent-status');
+    if (slugEl) slugEl.value = '';
+    if (contEl) contEl.value = '';
+    if (st) { st.className = 'status-msg'; st.textContent = ''; }
+    document.querySelectorAll('.custom-agent-row').forEach(r => r.classList.remove('active'));
+}
+
+function refreshCustomAgents() {
+    const list = document.getElementById('custom-agents-list');
+    if (!list) return;
+    if (demoMode) {
+        list.innerHTML = `<div class="empty-state">Demo Mode</div>`;
+        return;
+    }
+    fetch('/api/custom-agents')
+        .then(r => r.json())
+        .then(items => {
+            if (!Array.isArray(items) || items.length === 0) {
+                list.innerHTML = `<div class="empty-state">${escapeHtml(TRANSLATIONS[currentLang].no_custom_agents)}</div>`;
+                return;
+            }
+            list.innerHTML = '';
+            items.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'custom-agent-row' + (item.slug === activeCustomAgentSlug ? ' active' : '');
+                row.innerHTML = `
+                    <div class="custom-agent-meta">
+                        <div class="custom-agent-slug">${escapeHtml(item.command)}</div>
+                        <div class="custom-agent-name">${escapeHtml(item.name)}</div>
+                    </div>
+                    <button class="custom-agent-del" title="${escapeHtml(TRANSLATIONS[currentLang].delete_btn)}" onclick="event.stopPropagation();deleteCustomAgentUI('${escapeHtml(item.slug)}')">×</button>
+                `;
+                row.addEventListener('click', () => editCustomAgent(item.slug));
+                list.appendChild(row);
+            });
+        })
+        .catch(() => {});
+}
+
+function editCustomAgent(slug) {
+    fetch(`/api/custom-agents/${encodeURIComponent(slug)}`)
+        .then(r => { if (!r.ok) throw new Error('missing'); return r.json(); })
+        .then(item => {
+            activeCustomAgentSlug = item.slug;
+            document.getElementById('custom-agent-slug').value = item.slug;
+            document.getElementById('custom-agent-content').value = item.content || '';
+            const st = document.getElementById('custom-agent-status');
+            if (st) { st.className = 'status-msg'; st.textContent = item.path || ''; }
+            refreshCustomAgents();
+        })
+        .catch(() => showToast('Failed to load agent', 'err'));
+}
+
+function saveCustomAgentUI() {
+    const slug = document.getElementById('custom-agent-slug').value.trim().toLowerCase().replace(/^\//, '');
+    const content = document.getElementById('custom-agent-content').value.trim();
+    const st = document.getElementById('custom-agent-status');
+    if (demoMode) { showToast('Run locally to save custom agents', 'err'); return; }
+    fetch('/api/custom-agents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, content, scope: 'project' })
+    })
+        .then(r => r.json())
+        .then(d => {
+            if (d.slug) {
+                activeCustomAgentSlug = d.slug;
+                if (st) { st.className = 'status-msg'; st.textContent = d.command; }
+                const sel = document.getElementById('play-command');
+                if (sel) sel.dataset.lang = '';
+                showToast(`${d.command} saved`, 'ok');
+                refreshCustomAgents();
+            } else if (st) {
+                st.className = 'status-msg err';
+                st.textContent = d.error || 'Error';
+            }
+        })
+        .catch(err => { if (st) { st.className = 'status-msg err'; st.textContent = err.message; } });
+}
+
+function deleteCustomAgentUI(slug) {
+    if (demoMode) return;
+    fetch(`/api/custom-agents/${encodeURIComponent(slug)}`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.deleted) {
+                if (activeCustomAgentSlug === slug) resetCustomAgentForm();
+                const sel = document.getElementById('play-command');
+                if (sel) sel.dataset.lang = '';
+                showToast(`/${slug} ${TRANSLATIONS[currentLang].deleted_ok}`, 'ok');
+                refreshCustomAgents();
+            } else {
+                showToast(d.error || 'Error', 'err');
+            }
+        })
+        .catch(err => showToast(err.message, 'err'));
+}
+
 /* ---- Deliverables Kanban Board Modal ---- */
 function openDeliverablesModal() {
     const modal = document.getElementById('deliverables-modal');
@@ -729,8 +937,13 @@ function openDeliverablesModal() {
 
 function closeDeliverablesModal() { const m = document.getElementById('deliverables-modal'); if (m) m.style.display = 'none'; }
 
-function refreshDeliverablesBoard() {
+function filterDeliverablesBoard() {
+    renderDeliverablesBoard(cachedDeliverables);
+}
+
+function renderDeliverablesBoard(items) {
     const t = TRANSLATIONS[currentLang];
+    const q = ((document.getElementById('deliverables-search') || {}).value || '').trim().toLowerCase();
     const cols = {
         draft: document.getElementById('kcol-draft'),
         qc: document.getElementById('kcol-qc'),
@@ -751,39 +964,64 @@ function refreshDeliverablesBoard() {
         return;
     }
 
+    if (!Array.isArray(items)) { updateCounts(); return; }
+    items.forEach(item => {
+        const agentObj = resolveAgentObj(item.agent_slug || item.agent);
+        const agentLabel = agentObj ? (t.agents[agentObj.slug] || item.agent) : (item.agent || 'Agent');
+        if (q) {
+            const hay = `${agentLabel} ${item.command || ''} ${item.task || ''}`.toLowerCase();
+            if (!hay.includes(q)) return;
+        }
+        const st = ['draft', 'qc', 'approved'].includes(item.status) ? item.status : 'draft';
+        counts[st] += 1;
+        const col = cols[st];
+        if (!col) return;
+        const card = document.createElement('div');
+        card.className = 'kanban-card';
+        card.innerHTML = `
+            <div class="kanban-card-agent">${escapeHtml(agentLabel)}</div>
+            <div class="kanban-card-cmd">${escapeHtml(item.command || '')}</div>
+            <div class="kanban-card-task">${escapeHtml((item.task || '').slice(0, 72) || '—')}</div>
+            <div class="kanban-card-actions">
+                ${st !== 'draft' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','draft')">${escapeHtml(t.btn_draft)}</button>` : ''}
+                ${st !== 'qc' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','qc')">${escapeHtml(t.btn_qc)}</button>` : ''}
+                ${st !== 'approved' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','approved')">${escapeHtml(t.btn_approve)}</button>` : ''}
+                <button onclick="event.stopPropagation();exportDeliverableWebhook('${escapeHtml(item.id)}')">Webhook</button>
+                <button class="btn-danger" onclick="event.stopPropagation();deleteDeliverableUI('${escapeHtml(item.id)}')">${escapeHtml(t.delete_btn)}</button>
+            </div>
+        `;
+        card.addEventListener('click', () => {
+            closeDeliverablesModal();
+            openTerminal(item.agent, item.command, item.task, item.id);
+        });
+        col.appendChild(card);
+    });
+    updateCounts();
+}
+
+function refreshDeliverablesBoard() {
+    if (demoMode) { renderDeliverablesBoard([]); return; }
     fetch('/api/deliverables')
         .then(r => r.json())
         .then(items => {
-            if (!Array.isArray(items)) return;
-            items.forEach(item => {
-                const st = ['draft', 'qc', 'approved'].includes(item.status) ? item.status : 'draft';
-                counts[st] += 1;
-                const col = cols[st];
-                if (!col) return;
-                const agentObj = resolveAgentObj(item.agent_slug || item.agent);
-                const agentLabel = agentObj ? (t.agents[agentObj.slug] || item.agent) : (item.agent || 'Agent');
-                const card = document.createElement('div');
-                card.className = 'kanban-card';
-                card.innerHTML = `
-                    <div class="kanban-card-agent">${escapeHtml(agentLabel)}</div>
-                    <div class="kanban-card-cmd">${escapeHtml(item.command || '')}</div>
-                    <div class="kanban-card-task">${escapeHtml((item.task || '').slice(0, 72) || '—')}</div>
-                    <div class="kanban-card-actions">
-                        ${st !== 'draft' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','draft')">${escapeHtml(t.btn_draft)}</button>` : ''}
-                        ${st !== 'qc' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','qc')">${escapeHtml(t.btn_qc)}</button>` : ''}
-                        ${st !== 'approved' ? `<button onclick="event.stopPropagation();setDeliverableStatus('${escapeHtml(item.id)}','approved')">${escapeHtml(t.btn_approve)}</button>` : ''}
-                        <button onclick="event.stopPropagation();exportDeliverableWebhook('${escapeHtml(item.id)}')">Webhook</button>
-                    </div>
-                `;
-                card.addEventListener('click', () => {
-                    closeDeliverablesModal();
-                    openTerminal(item.agent, item.command, item.task, item.id);
-                });
-                col.appendChild(card);
-            });
-            updateCounts();
+            cachedDeliverables = Array.isArray(items) ? items : [];
+            renderDeliverablesBoard(cachedDeliverables);
         })
-        .catch(() => updateCounts());
+        .catch(() => renderDeliverablesBoard([]));
+}
+
+function deleteDeliverableUI(id) {
+    fetch(`/api/deliverables/${encodeURIComponent(id)}`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(d => {
+            if (d.deleted) {
+                showToast(TRANSLATIONS[currentLang].deleted_ok, 'ok');
+                refreshDeliverablesBoard();
+            } else {
+                showToast(d.error || 'Delete failed', 'err');
+            }
+        })
+        .catch(err => showToast(err.message, 'err'));
 }
 
 function setDeliverableStatus(id, status) {
@@ -824,31 +1062,31 @@ function exportActiveTerminalWebhook() {
         .catch(err => showToast('Error: ' + err.message, 'err'));
 }
 
-/* ---- Deterministic Tools Modal (Structured Numeric CFO Form) ---- */
+/* ---- Deterministic Tools Modal (Localized Numeric CFO Form + Demo Fallback) ---- */
 const CFO_SCHEMA = {
     runway: [
-        { key: 'cash_balance', label: 'Cash Balance', val: 1200000 },
-        { key: 'monthly_revenue', label: 'Monthly Revenue (MRR)', val: 100000 },
-        { key: 'monthly_expenses', label: 'Monthly Expenses (OpEx)', val: 200000 }
+        { key: 'cash_balance', tr: 'Kasa Bakiyesi', en: 'Cash Balance', val: 1200000 },
+        { key: 'monthly_revenue', tr: 'Aylık Gelir (MRR)', en: 'Monthly Revenue (MRR)', val: 100000 },
+        { key: 'monthly_expenses', tr: 'Aylık Gider (OpEx)', en: 'Monthly Expenses (OpEx)', val: 200000 }
     ],
     mrr: [
-        { key: 'start_mrr', label: 'Beginning MRR', val: 100000 },
-        { key: 'new_mrr', label: 'New Business MRR', val: 20000 },
-        { key: 'expansion_mrr', label: 'Expansion MRR', val: 5000 },
-        { key: 'reactivation_mrr', label: 'Reactivation MRR', val: 2000 },
-        { key: 'contraction_mrr', label: 'Contraction MRR', val: 1000 },
-        { key: 'churn_mrr', label: 'Churn MRR', val: 3000 }
+        { key: 'start_mrr', tr: 'Dönem Başı MRR', en: 'Beginning MRR', val: 100000 },
+        { key: 'new_mrr', tr: 'Yeni İş MRR', en: 'New Business MRR', val: 20000 },
+        { key: 'expansion_mrr', tr: 'Expansion MRR', en: 'Expansion MRR', val: 5000 },
+        { key: 'reactivation_mrr', tr: 'Reactivation MRR', en: 'Reactivation MRR', val: 2000 },
+        { key: 'contraction_mrr', tr: 'Contraction MRR', en: 'Contraction MRR', val: 1000 },
+        { key: 'churn_mrr', tr: 'Churn MRR', en: 'Churn MRR', val: 3000 }
     ],
     unit_economics: [
-        { key: 'arpu', label: 'ARPU', val: 100 },
-        { key: 'gross_margin_pct', label: 'Gross Margin (%)', val: 80 },
-        { key: 'monthly_churn_pct', label: 'Monthly Churn (%)', val: 2 },
-        { key: 'cac', label: 'CAC', val: 1000 }
+        { key: 'arpu', tr: 'ARPU', en: 'ARPU', val: 100 },
+        { key: 'gross_margin_pct', tr: 'Brüt Marj (%)', en: 'Gross Margin (%)', val: 80 },
+        { key: 'monthly_churn_pct', tr: 'Aylık Churn (%)', en: 'Monthly Churn (%)', val: 2 },
+        { key: 'cac', tr: 'CAC', en: 'CAC', val: 1000 }
     ],
     pnl: [
-        { key: 'revenue', label: 'Revenue', val: 500000 },
-        { key: 'cogs', label: 'COGS', val: 100000 },
-        { key: 'opex', label: 'OpEx', val: 250000 }
+        { key: 'revenue', tr: 'Gelir', en: 'Revenue', val: 500000 },
+        { key: 'cogs', tr: 'Satılan Mal Maliyeti (COGS)', en: 'COGS', val: 100000 },
+        { key: 'opex', tr: 'Operasyonel Gider (OpEx)', en: 'OpEx', val: 250000 }
     ]
 };
 
@@ -856,13 +1094,53 @@ function renderCfoFields() {
     const modeEl = document.getElementById('tool-cfo-mode');
     const container = document.getElementById('cfo-fields');
     if (!modeEl || !container) return;
+    const prevVals = {};
+    container.querySelectorAll('input[data-cfo-key]').forEach(inp => { prevVals[inp.dataset.cfoKey] = inp.value; });
     const fields = CFO_SCHEMA[modeEl.value] || CFO_SCHEMA.runway;
-    container.innerHTML = fields.map(f => `
+    const isTr = currentLang === 'TR';
+    container.innerHTML = fields.map(f => {
+        const lbl = isTr ? f.tr : f.en;
+        const val = Object.prototype.hasOwnProperty.call(prevVals, f.key) ? prevVals[f.key] : f.val;
+        return `
         <div class="form-field">
-            <label class="field-label" for="cfo-${f.key}">${escapeHtml(f.label)}</label>
-            <input type="number" step="any" class="studio-input" id="cfo-${f.key}" data-cfo-key="${f.key}" value="${f.val}">
-        </div>
-    `).join('');
+            <label class="field-label" for="cfo-${f.key}">${escapeHtml(lbl)}</label>
+            <input type="number" step="any" class="studio-input" id="cfo-${f.key}" data-cfo-key="${f.key}" value="${val}">
+        </div>`;
+    }).join('');
+}
+
+function calculateCfoDemoFallback(mode, d) {
+    const f = n => Number(n || 0).toLocaleString(currentLang === 'TR' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 2 });
+    if (mode === 'runway') {
+        const cash = Number(d.cash_balance || 0);
+        const rev = Number(d.monthly_revenue || 0);
+        const exp = Number(d.monthly_expenses || 0);
+        const netBurn = exp - rev;
+        const runway = netBurn <= 0 ? 'Cash-flow positive' : `${(cash / netBurn).toFixed(1)} mo`;
+        const cons = netBurn <= 0 ? '—' : `${(cash / (exp - rev * 0.8)).toFixed(1)} mo`;
+        const aggr = (exp * 1.15 - rev * 1.2) <= 0 ? 'Cash-flow positive' : `${(cash / (exp * 1.15 - rev * 1.2)).toFixed(1)} mo`;
+        return `# CFO Runway Analysis (Demo)\n- **Cash Balance:** ${f(cash)}\n- **Monthly Revenue:** ${f(rev)}\n- **Monthly Expenses:** ${f(exp)}\n- **Net Burn:** ${f(netBurn)}/mo\n- **Base Runway:** ${runway}\n- **Conservative (-20% Rev):** ${cons}\n- **Aggressive (+20% Rev, +15% Exp):** ${aggr}\n`;
+    }
+    if (mode === 'mrr') {
+        const start = Number(d.start_mrr || 0), nw = Number(d.new_mrr || 0), exp = Number(d.expansion_mrr || 0);
+        const react = Number(d.reactivation_mrr || 0), cont = Number(d.contraction_mrr || 0), ch = Number(d.churn_mrr || 0);
+        const net = nw + exp + react - cont - ch;
+        const end = start + net;
+        const grr = start > 0 ? ((start - cont - ch) / start) * 100 : 0;
+        const nrr = start > 0 ? ((start + exp - cont - ch) / start) * 100 : 0;
+        return `# CFO MRR Movement (Demo)\n- **Starting MRR:** ${f(start)}\n- **Net New MRR:** ${f(net)}\n- **Ending MRR:** ${f(end)}\n- **ARR Run Rate:** ${f(end * 12)}\n- **GRR:** ${grr.toFixed(1)}%\n- **NRR:** ${nrr.toFixed(1)}%\n`;
+    }
+    if (mode === 'unit_economics') {
+        const arpu = Number(d.arpu || 0), gm = Number(d.gross_margin_pct || 0) / 100;
+        const churn = Number(d.monthly_churn_pct || 0) / 100, cac = Number(d.cac || 0);
+        const ltv = churn > 0 ? (arpu * gm) / churn : 0;
+        const ratio = cac > 0 ? ltv / cac : 0;
+        const payback = (arpu * gm) > 0 ? cac / (arpu * gm) : 0;
+        return `# CFO Unit Economics (Demo)\n- **LTV:** ${f(ltv)}\n- **CAC:** ${f(cac)}\n- **LTV : CAC:** ${ratio.toFixed(2)}x\n- **Payback Period:** ${payback.toFixed(1)} mo\n`;
+    }
+    const rev = Number(d.revenue || 0), cogs = Number(d.cogs || 0), opex = Number(d.opex || 0);
+    const gp = rev - cogs, ebitda = gp - opex;
+    return `# CFO P&L Summary (Demo)\n- **Revenue:** ${f(rev)}\n- **Gross Profit:** ${f(gp)} (${rev > 0 ? ((gp / rev) * 100).toFixed(1) : '0.0'}%)\n- **EBITDA / Operating:** ${f(ebitda)} (${rev > 0 ? ((ebitda / rev) * 100).toFixed(1) : '0.0'}%)\n`;
 }
 
 function openToolsModal() {
@@ -886,14 +1164,14 @@ function switchToolsTab(tab) {
 function runToolCfo() {
     const mode = document.getElementById('tool-cfo-mode').value;
     const out = document.getElementById('tools-output');
-    if (demoMode) {
-        out.textContent = '[DEMO MODE] Run locally with `uvx ada-turbo-ai-mcp` to use deterministic tools.';
-        return;
-    }
     const data = {};
     document.querySelectorAll('#cfo-fields input[data-cfo-key]').forEach(inp => {
         data[inp.dataset.cfoKey] = parseFloat(inp.value) || 0;
     });
+    if (demoMode) {
+        out.innerHTML = parseMarkdown(calculateCfoDemoFallback(mode, data));
+        return;
+    }
     out.textContent = TRANSLATIONS[currentLang].loading;
     fetch('/api/tools/cfo', {
         method: 'POST',
@@ -944,6 +1222,25 @@ function runToolDomain() {
 }
 
 window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const app = document.getElementById('app');
+        if (app) {
+            if (window.innerWidth <= 1100) {
+                app.classList.add('left-open');
+                app.classList.remove('right-open');
+            } else {
+                app.classList.remove('left-collapsed');
+            }
+            if (typeof fitMap === 'function') setTimeout(fitMap, 50);
+        }
+        const search = document.getElementById('search-input');
+        if (search) {
+            search.focus();
+            search.select();
+        }
+        return;
+    }
     if (e.key === 'Escape') {
         closeTerminal();
         closePlaygroundModal();

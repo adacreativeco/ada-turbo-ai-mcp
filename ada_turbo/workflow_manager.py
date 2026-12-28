@@ -253,33 +253,107 @@ def set_brand_profile(content: str, scope: str = "project") -> Path:
     return target
 
 
+_CUSTOM_AGENT_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
+
+
+def _extract_custom_agent_name(stem: str, text: str) -> str:
+    name = stem.replace("-", " ").replace("_", " ").title()
+    first_line = next(
+        (ln.strip("# ").strip() for ln in text.splitlines() if ln.strip().startswith("#")),
+        "",
+    )
+    return first_line[:60] if first_line else name
+
+
 def list_custom_agents() -> list[dict[str, str]]:
     """Discover custom user-defined agent markdown files under ``.ada-turbo/agents/``."""
     found: dict[str, dict[str, str]] = {}
-    for directory in reversed(get_custom_agents_dirs()):  # project overrides global
+    dirs = get_custom_agents_dirs()
+    for directory in reversed(dirs):  # project overrides global
         if not directory.is_dir():
             continue
+        scope = "project" if directory == dirs[0] else "global"
         for md_file in sorted(directory.glob("*.md")):
             stem = md_file.stem.lower()
-            if not re.match(r"^[a-z0-9][a-z0-9_-]*$", stem):
+            if not _CUSTOM_AGENT_SLUG_RE.match(stem):
                 continue
-            name = stem.replace("-", " ").replace("_", " ").title()
             try:
-                first_line = next(
-                    (ln.strip("# ").strip() for ln in md_file.read_text(encoding="utf-8").splitlines() if ln.strip().startswith("#")),
-                    "",
-                )
-                if first_line:
-                    name = first_line[:60]
+                text = md_file.read_text(encoding="utf-8")
+                name = _extract_custom_agent_name(stem, text)
             except OSError:
-                pass
+                name = stem.replace("-", " ").replace("_", " ").title()
             found[f"/{stem}"] = {
                 "command": f"/{stem}",
                 "slug": stem,
                 "name": name,
                 "path": str(md_file),
+                "scope": scope,
             }
     return list(found.values())
+
+
+def get_custom_agent(slug: str) -> dict[str, str] | None:
+    """Return metadata and full markdown content for a custom agent slug."""
+    norm = (slug or "").strip().lower().lstrip("/")
+    if not _CUSTOM_AGENT_SLUG_RE.match(norm):
+        return None
+    dirs = get_custom_agents_dirs()
+    for directory in dirs:  # project first
+        md_file = directory / f"{norm}.md"
+        if md_file.is_file():
+            try:
+                content = md_file.read_text(encoding="utf-8")
+            except OSError:
+                return None
+            return {
+                "command": f"/{norm}",
+                "slug": norm,
+                "name": _extract_custom_agent_name(norm, content),
+                "content": content,
+                "path": str(md_file),
+                "scope": "project" if directory == dirs[0] else "global",
+            }
+    return None
+
+
+def save_custom_agent(slug: str, content: str, scope: str = "project") -> dict[str, str]:
+    """Create or update a custom agent markdown file in project or global scope."""
+    norm = (slug or "").strip().lower().lstrip("/")
+    if not _CUSTOM_AGENT_SLUG_RE.match(norm):
+        raise ValueError(f"Invalid agent slug '{slug}'. Use lowercase letters, digits, '-' or '_'.")
+    text = (content or "").strip()
+    if not text:
+        raise ValueError("Agent instructions content cannot be empty.")
+    dirs = get_custom_agents_dirs()
+    use_scope = "global" if scope == "global" else "project"
+    target_dir = dirs[0] if use_scope == "project" else dirs[1]
+    target = target_dir / f"{norm}.md"
+    _atomic_write_text(target, text + "\n")
+    return {
+        "command": f"/{norm}",
+        "slug": norm,
+        "name": _extract_custom_agent_name(norm, text),
+        "path": str(target),
+        "scope": use_scope,
+    }
+
+
+def delete_custom_agent(slug: str) -> bool:
+    """Delete a custom agent markdown file from project or global scope."""
+    norm = (slug or "").strip().lower().lstrip("/")
+    if not _CUSTOM_AGENT_SLUG_RE.match(norm):
+        raise ValueError(f"Invalid agent slug '{slug}'.")
+    removed = False
+    for directory in get_custom_agents_dirs():
+        md_file = directory / f"{norm}.md"
+        if md_file.is_file():
+            try:
+                md_file.resolve().relative_to(directory.resolve())
+                md_file.unlink()
+                removed = True
+            except (ValueError, OSError):
+                continue
+    return removed
 
 
 # ==============================================================================
@@ -401,6 +475,35 @@ def update_deliverable_status(deliverable_id: str, new_status: str) -> dict[str,
                 _save_deliverable_index(items)
                 return item
     return None
+
+
+def delete_deliverable(deliverable_id: str) -> bool:
+    """Remove a deliverable entry and its markdown file safely by ID."""
+    if not deliverable_id or not re.match(r"^[a-zA-Z0-9_-]+$", deliverable_id):
+        return False
+    out_dir = get_deliverables_dir().resolve()
+    with DELIVERABLE_LOCK:
+        items = _load_deliverable_index()
+        kept: list[dict[str, Any]] = []
+        removed_item: dict[str, Any] | None = None
+        for item in items:
+            if removed_item is None and item.get("id") == deliverable_id:
+                removed_item = item
+            else:
+                kept.append(item)
+        if removed_item is None:
+            return False
+        fpath_raw = removed_item.get("file_path", "")
+        if fpath_raw:
+            try:
+                fpath = Path(fpath_raw).resolve()
+                fpath.relative_to(out_dir)
+                if fpath.is_file():
+                    fpath.unlink()
+            except (ValueError, OSError):
+                pass
+        _save_deliverable_index(kept)
+        return True
 
 
 # ==============================================================================

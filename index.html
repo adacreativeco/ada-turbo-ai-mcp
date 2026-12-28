@@ -22,7 +22,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12,3 22,20 2,20"/></svg>
         </div>
         <div class="panel-brand-meta">
-            <h1><span id="brand-title-text">ADA Turbo</span> <span class="version-pill">v2.0.1</span></h1>
+            <h1><span id="brand-title-text">ADA Turbo</span> <span class="version-pill" id="app-version-pill">v2.1.0</span></h1>
             <p id="brand-subtitle-text">Agency OS</p>
         </div>
     </div>
@@ -215,6 +215,7 @@
         <header class="modal-header">
             <span class="modal-title" id="terminal-title-text">Çıktı Önizleme</span>
             <div class="modal-header-actions">
+                <button onclick="copyActiveTerminalMd()" class="btn-secondary" id="btn-term-copy">Kopyala</button>
                 <button onclick="exportActiveTerminalWebhook()" class="btn-secondary" id="btn-term-webhook">Webhook</button>
                 <button onclick="downloadActiveTerminalMd()" class="btn-secondary" id="btn-term-download">.md İndir</button>
                 <button id="btn-terminal-live-ai" onclick="runTerminalLiveAI()" class="btn-primary" style="display:none;padding:6px 12px;font-size:11.5px;">Canlı AI</button>
@@ -252,11 +253,17 @@
                 <button id="btn-run-live-ai" onclick="runPlaygroundLiveAI()" class="btn-primary">Canlı AI Çalıştır</button>
             </div>
             <div class="modal-pane modal-pane-right">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <span class="field-label" id="pg-label-out">Çıktı</span>
-                    <button id="btn-copy-playground" onclick="copyPlaygroundOutput()" class="btn-secondary" style="padding:5px 10px;font-size:11px;">Kopyala</button>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <div class="segmented-mini">
+                            <button id="btn-pg-preview" class="active" onclick="setPlaygroundViewMode('preview')">Önizleme</button>
+                            <button id="btn-pg-raw" onclick="setPlaygroundViewMode('raw')">Ham</button>
+                        </div>
+                        <button id="btn-copy-playground" onclick="copyPlaygroundOutput()" class="btn-secondary" style="padding:5px 10px;font-size:11px;">Kopyala</button>
+                    </div>
                 </div>
-                <div id="playground-output" class="output-surface">Workflow çıktısı burada görüntülenecektir...</div>
+                <div id="playground-output" class="output-surface md-output">Workflow çıktısı burada görüntülenecektir...</div>
                 <div id="playground-usage-bar" class="pane-usage"></div>
             </div>
         </div>
@@ -278,6 +285,8 @@
             <div class="tab-bar">
                 <button onclick="switchSetupTab('setup-antigravity')" class="tab-btn setup-tab-btn active" id="tab-setup-antigravity">Antigravity</button>
                 <button onclick="switchSetupTab('setup-cursor')" class="tab-btn setup-tab-btn" id="tab-setup-cursor">Cursor</button>
+                <button onclick="switchSetupTab('setup-windsurf')" class="tab-btn setup-tab-btn" id="tab-setup-windsurf">Windsurf</button>
+                <button onclick="switchSetupTab('setup-vscode')" class="tab-btn setup-tab-btn" id="tab-setup-vscode">VS Code</button>
                 <button onclick="switchSetupTab('setup-claudedesktop')" class="tab-btn setup-tab-btn" id="tab-setup-claudedesktop">Claude Desktop</button>
                 <button onclick="switchSetupTab('setup-claudecode')" class="tab-btn setup-tab-btn" id="tab-setup-claudecode">Claude Code</button>
             </div>
@@ -288,6 +297,14 @@
             <div id="setup-cursor-content" class="setup-tab-content code-box" style="display:none;">
                 <pre><code id="code-cursor"></code></pre>
                 <button onclick="copySetupCode('code-cursor')" class="btn-secondary code-copy-btn">Kopyala</button>
+            </div>
+            <div id="setup-windsurf-content" class="setup-tab-content code-box" style="display:none;">
+                <pre><code id="code-windsurf"></code></pre>
+                <button onclick="copySetupCode('code-windsurf')" class="btn-secondary code-copy-btn">Kopyala</button>
+            </div>
+            <div id="setup-vscode-content" class="setup-tab-content code-box" style="display:none;">
+                <pre><code id="code-vscode"></code></pre>
+                <button onclick="copySetupCode('code-vscode')" class="btn-secondary code-copy-btn">Kopyala</button>
             </div>
             <div id="setup-claudedesktop-content" class="setup-tab-content code-box" style="display:none;">
                 <pre><code id="code-claudedesktop"></code></pre>
@@ -341,25 +358,58 @@
             </div>
             <div class="modal-footer">
                 <span id="ai-test-status" class="status-msg"></span>
-                <button id="btn-save-ai" onclick="saveAndApplyAISettings()" class="btn-primary">Kaydet</button>
+                <div style="display:flex;gap:8px;">
+                    <button id="btn-test-ai" onclick="testAIConnection()" class="btn-secondary">Bağlantıyı Test Et</button>
+                    <button id="btn-save-ai" onclick="saveAndApplyAISettings()" class="btn-primary">Kaydet</button>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ============ BRAND PROFILE MODAL ============ -->
+<!-- ============ BRAND PROFILE & CUSTOM AGENTS MODAL ============ -->
 <div id="brand-modal" class="modal-backdrop">
-    <div class="studio-modal narrow">
+    <div class="studio-modal">
         <header class="modal-header">
             <span class="modal-title" id="brand-modal-title">Marka Profili</span>
             <button class="modal-close terminal-close-btn" onclick="closeBrandModal()">ESC</button>
         </header>
-        <div class="modal-body">
-            <p id="brand-desc-text" class="modal-desc"></p>
-            <textarea id="brand-textarea" class="studio-textarea" style="flex:1;" placeholder="# Brand Profile&#10;- Product:&#10;- Audience:&#10;- Tone of Voice:"></textarea>
-            <div class="modal-footer">
-                <span id="brand-status" class="status-msg"></span>
-                <button id="btn-save-brand" onclick="saveBrandProfile()" class="btn-primary">Kaydet</button>
+        <div class="modal-body" style="overflow:hidden;">
+            <div class="tab-bar">
+                <button id="tab-brand-profile" onclick="switchBrandTab('profile')" class="tab-btn brand-tab-btn active">Marka Profili</button>
+                <button id="tab-brand-custom" onclick="switchBrandTab('custom')" class="tab-btn brand-tab-btn">Özel Ajanlar</button>
+            </div>
+
+            <div id="brand-panel-profile" class="modal-pane" style="flex:1;">
+                <p id="brand-desc-text" class="modal-desc"></p>
+                <textarea id="brand-textarea" class="studio-textarea" style="flex:1;" placeholder="# Brand Profile&#10;- Product:&#10;- Audience:&#10;- Tone of Voice:"></textarea>
+                <div class="modal-footer">
+                    <span id="brand-status" class="status-msg"></span>
+                    <button id="btn-save-brand" onclick="saveBrandProfile()" class="btn-primary">Kaydet</button>
+                </div>
+            </div>
+
+            <div id="brand-panel-custom" class="modal-pane" style="display:none;flex:1;">
+                <div class="custom-agents-split">
+                    <div style="display:flex;flex-direction:column;gap:6px;min-height:0;">
+                        <button id="btn-new-custom-agent" onclick="resetCustomAgentForm()" class="btn-secondary" style="width:100%;">Yeni Ajan</button>
+                        <div id="custom-agents-list" class="custom-agents-list" style="flex:1;"></div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
+                        <div class="form-field">
+                            <label class="field-label" id="custom-slug-label" for="custom-agent-slug">Komut Slug (ör: hukuk)</label>
+                            <input type="text" id="custom-agent-slug" class="studio-input" placeholder="hukuk">
+                        </div>
+                        <div class="form-field" style="flex:1;min-height:0;">
+                            <label class="field-label" id="custom-content-label" for="custom-agent-content">Ajan Talimatı (Markdown)</label>
+                            <textarea id="custom-agent-content" class="studio-textarea" style="flex:1;" placeholder="# Hukuk Danışmanı&#10;KVKK ve sözleşme inceleme kuralları..."></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <span id="custom-agent-status" class="status-msg"></span>
+                            <button id="btn-save-custom-agent" onclick="saveCustomAgentUI()" class="btn-primary">Ajanı Kaydet</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -373,6 +423,9 @@
             <button class="modal-close terminal-close-btn" onclick="closeDeliverablesModal()">ESC</button>
         </header>
         <div class="modal-body" style="overflow:hidden;">
+            <div class="kanban-toolbar">
+                <input type="search" id="deliverables-search" class="studio-input" placeholder="Çıktılarda ara..." oninput="filterDeliverablesBoard()">
+            </div>
             <div class="kanban-board">
                 <div class="kanban-col">
                     <div class="kanban-col-title">

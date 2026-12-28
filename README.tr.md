@@ -55,7 +55,7 @@ Tarayıcıda `http://127.0.0.1:8000` adresini açın (`8000` doluysa otomatik bo
 
 ## IDE Kurulumu (MCP)
 
-Antigravity (`mcp_config.json`), Cursor (`~/.cursor/mcp.json` veya `.cursor/mcp.json`) ya da Claude Desktop (`claude_desktop_config.json`) içine ekleyin:
+Antigravity (`mcp_config.json`), Cursor (`~/.cursor/mcp.json` veya `.cursor/mcp.json`), Windsurf, VS Code (`.vscode/mcp.json`) ya da Claude Desktop (`claude_desktop_config.json`) içine ekleyin:
 
 ```json
 {
@@ -75,7 +75,7 @@ claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 
 ---
 
-## Öne Çıkan Özellikler (v2.0.1)
+## Öne Çıkan Özellikler (v2.1.0)
 
 | Alan | İçerik |
 | --- | --- |
@@ -83,11 +83,11 @@ claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 | **Token Tasarruflu Dilimleme** | `/copy tagline` çağrısı tüm departman yerine sadece Copywriter bölümünü gönderir (`/seo-altyapisi` −%89.4, `/cfo` −%87.6, `/copy` −%76.9) |
 | **Yönlendirme & Alias** | Türkçe komutlar, İngilizce alias'lar (`/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager`) ve serbest metin niyet yönlendirme |
 | **Çoklu Ajan Pipeline'ları** | `ada_pipeline` ile sıralı akış: `lansman`, `kriz`, `buyume`, `yeni-urun`, `icerik-makinesi` |
-| **Marka Profili & Özel Ajan** | `.ada-turbo/brand.md` otomatik enjeksiyonu ve `.ada-turbo/agents/*.md` ile özel roller |
-| **Deterministik Araçlar** | `ada_cfo_hesapla` (kesin MRR, NRR, GRR, LTV:CAC, P&L, 4 senaryolu Runway), `ada_seo_denetle` (SSRF korumalı canlı URL denetimi), `ada_marka_domain_kontrol` (ön DNS kontrolü) — hem MCP hem web **Araçlar** modalında |
-| **Canlı LLM Streaming** | Gemini, OpenAI, Anthropic Claude, Ollama ve özel OpenAI-uyumlu uç noktalardan `/api/llm-stream`, `.env` anahtar desteği ve token/maliyet takibi |
-| **Çıktılar Kanban Panosu** | Gerçek çıktıları saklama, `Taslak` → `QC İnceleme` → `Onaylandı` geçişi, `.md` indirme ve Slack/Discord/HTTPS webhook aktarımı |
-| **Pixel Office Arayüzü** | Koyu stüdyo arayüzü (`Space Grotesk` / `Inter` / `JetBrains Mono`), tek **38.7 KB** sprite atlas (52 → 1 istek), gece/gündüz modu, opsiyonel 8-bit sesler, katlanabilir paneller, TR/EN geçiş ve Demo Modu |
+| **Marka Profili & Özel Ajan** | `.ada-turbo/brand.md` otomatik enjeksiyonu ve `.ada-turbo/agents/*.md` için tarayıcıdan oluştur/düzenle/sil yöneticisi |
+| **Deterministik Araçlar** | `ada_cfo_hesapla` (kesin MRR, NRR, GRR, LTV:CAC, P&L, 4 senaryolu Runway — Demo Modunda da çalışır), `ada_seo_denetle` (SSRF korumalı canlı URL denetimi), `ada_marka_domain_kontrol` (ön DNS kontrolü) — hem MCP hem web **Araçlar** modalında |
+| **Canlı LLM Streaming** | Gemini, OpenAI, Anthropic Claude, Ollama ve özel OpenAI-uyumlu uç noktalardan `/api/llm-stream`, **Bağlantıyı Test Et** (`/api/llm-test`), `.env` anahtar desteği ve token/maliyet takibi |
+| **Çıktılar Kanban Panosu** | Gerçek çıktıları saklama, arama/filtreleme, `Taslak` → `QC İnceleme` → `Onaylandı` geçişi, silme, kopyalama, `.md` indirme ve Slack/Discord/HTTPS webhook aktarımı |
+| **Pixel Office Arayüzü** | Koyu stüdyo arayüzü (`Space Grotesk` / `Inter` / `JetBrains Mono`), Playground Önizleme/Ham geçişi, `Ctrl+K` hızlı arama, tek **38.7 KB** sprite atlas (52 → 1 istek), gece/gündüz modu, opsiyonel 8-bit sesler, katlanabilir paneller, TR/EN geçiş ve Demo Modu |
 | **Güvenlik Sertleştirmesi** | Varsayılan `127.0.0.1` bind, localhost CORS, statik dosya allowlist, referans path traversal whitelist, SSRF IP engeli, Gemini `x-goog-api-key` header ve XSS-güvenli Markdown render |
 
 ---

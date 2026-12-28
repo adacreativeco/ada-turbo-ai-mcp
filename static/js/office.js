@@ -786,8 +786,27 @@ function updateUILanguage() {
     setTxt('btn-run-pipeline', t.run_pipeline);
     setTxt('btn-run-live-ai', t.run_live_ai);
     setTxt('btn-terminal-live-ai', t.live_terminal_ai);
+    setTxt('btn-term-copy', t.copy);
     setTxt('btn-term-download', t.download_md);
     setTxt('btn-copy-playground', t.copy);
+    setTxt('btn-pg-preview', t.preview_mode);
+    setTxt('btn-pg-raw', t.raw_mode);
+    setTxt('btn-test-ai', t.test_connection);
+    setTxt('tab-brand-profile', t.brand_tab_profile);
+    setTxt('tab-brand-custom', t.brand_tab_custom);
+    setTxt('custom-slug-label', t.custom_slug_label);
+    setTxt('custom-content-label', t.custom_content_label);
+    setTxt('btn-save-custom-agent', t.save_custom_agent);
+    setTxt('btn-new-custom-agent', t.new_custom_agent);
+    const dSearch = document.getElementById('deliverables-search');
+    if (dSearch) dSearch.placeholder = t.search_deliverables;
+    const cfoSel = document.getElementById('tool-cfo-mode');
+    if (cfoSel && t.cfo_modes) {
+        Array.from(cfoSel.options).forEach(opt => {
+            if (t.cfo_modes[opt.value]) opt.textContent = t.cfo_modes[opt.value];
+        });
+    }
+    if (typeof renderCfoFields === 'function') renderCfoFields();
     setTxt('btn-toggle-key', t.show_key);
     setTxt('tab-ai-builtin', t.ai_tab_builtin);
     setTxt('tab-ai-gemini', t.ai_tab_gemini);

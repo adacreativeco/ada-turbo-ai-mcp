@@ -6,20 +6,26 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.resolve()))
 
+from ada_turbo import __version__
 from ada_turbo import mcp_server as mcp_mod
 from ada_turbo.web_server import OfficeHTTPRequestHandler, RobustThreadingTCPServer, find_free_port
 from ada_turbo.workflow_manager import (
     WorkflowManager,
+    delete_custom_agent,
+    delete_deliverable,
     get_brand_profile,
+    get_custom_agent,
     get_deliverable,
     list_deliverables,
     log_agent_action,
     register_action_listener,
+    save_custom_agent,
     save_deliverable,
     set_brand_profile,
     unregister_action_listener,
@@ -62,6 +68,10 @@ class TestWorkflowAndMCP(unittest.TestCase):
         cmd2, slug2, _ = self.manager.resolve_command_full("yeni ürün için tagline ve slogan yaz")
         self.assertEqual(cmd2, "/copy")
         self.assertEqual(slug2, "yaratici-ekip")
+
+        cmd3, slug3, _ = self.manager.resolve_command_full("müşteri churn analizi ve nps raporu yaz")
+        self.assertEqual(cmd3, "/cs")
+        self.assertEqual(slug3, "musteri-operasyon")
 
     def test_section_slicing_reduces_tokens(self):
         full = self.manager.load_reference("yaratici-ekip", lang="tr")
@@ -131,6 +141,30 @@ class TestWorkflowAndMCP(unittest.TestCase):
         items = list_deliverables(status="approved")
         self.assertEqual(len(items), 1)
 
+        self.assertTrue(delete_deliverable(saved["id"]))
+        self.assertIsNone(get_deliverable(saved["id"]))
+        self.assertFalse(delete_deliverable(saved["id"]))
+
+    def test_custom_agent_crud_and_validation(self):
+        saved = save_custom_agent("legal-helper", "# Legal Helper\nReview NDA clauses.", scope="global")
+        self.assertEqual(saved["command"], "/legal-helper")
+        fetched = get_custom_agent("legal-helper")
+        self.assertIsNotNone(fetched)
+        self.assertIn("Review NDA", fetched["content"])
+        with self.assertRaises(ValueError):
+            save_custom_agent("../evil", "# Bad", scope="global")
+        self.assertTrue(delete_custom_agent("legal-helper"))
+        self.assertIsNone(get_custom_agent("legal-helper"))
+
+    def test_mcp_app_dark_studio_html(self):
+        html_out = mcp_mod.pixel_office_mcp_app()
+        self.assertIn(f"v{__version__}", html_out)
+        self.assertIn("#0c0e13", html_out)
+        self.assertIn("#f59e0b", html_out)
+        self.assertIn("getadaai.com", html_out)
+        self.assertNotIn("<script src=", html_out)
+        self.assertNotIn("https://fonts.googleapis.com", html_out)
+
     def test_action_listener_lifecycle(self):
         received = []
         def listener(evt):
@@ -180,12 +214,86 @@ class TestWorkflowAndMCP(unittest.TestCase):
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=5) as res:
                 self.assertEqual(res.status, 200)
-                self.assertIn("history", json.loads(res.read().decode("utf-8")))
+                st = json.loads(res.read().decode("utf-8"))
+                self.assertIn("history", st)
+                self.assertEqual(st.get("version"), __version__)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/config", timeout=5) as res:
                 cfg = json.loads(res.read().decode("utf-8"))
                 self.assertIn("uvx", cfg)
                 self.assertIn("local", cfg)
+                self.assertIn("windsurf", cfg["uvx"])
+                self.assertIn("vscode", cfg["uvx"])
+
+            # POST /api/llm-test (builtin ok, missing openai key -> 400)
+            req_test = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/llm-test",
+                data=json.dumps({"provider": "builtin"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_test, timeout=5) as res:
+                td = json.loads(res.read().decode("utf-8"))
+                self.assertTrue(td["ok"])
+                self.assertEqual(td["provider"], "builtin")
+
+            req_missing = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/llm-test",
+                data=json.dumps({"provider": "openai", "apiKey": ""}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            old_oa = os.environ.pop("OPENAI_API_KEY", None)
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req_missing, timeout=5)
+                self.assertEqual(ctx.exception.code, 400)
+            finally:
+                if old_oa is not None:
+                    os.environ["OPENAI_API_KEY"] = old_oa
+
+            # DELETE /api/deliverables/<id>
+            req_create = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/deliverables",
+                data=json.dumps({"agent": "CFO", "command": "/cfo", "task": "Del test", "markdown": "# Test"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_create, timeout=5) as res:
+                created = json.loads(res.read().decode("utf-8"))
+            req_del = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/deliverables/{created['id']}",
+                method="DELETE",
+            )
+            with urllib.request.urlopen(req_del, timeout=5) as res:
+                self.assertTrue(json.loads(res.read().decode("utf-8"))["deleted"])
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/deliverables/{created['id']}", timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
+
+            # POST / GET / DELETE /api/custom-agents
+            req_ca = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/custom-agents",
+                data=json.dumps({"slug": "qa-bot", "content": "# QA Bot\nCheck regressions.", "scope": "global"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_ca, timeout=5) as res:
+                self.assertEqual(res.status, 201)
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/custom-agents/qa-bot", timeout=5) as res:
+                self.assertIn("Check regressions", json.loads(res.read().decode("utf-8"))["content"])
+            req_ca_del = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/custom-agents/qa-bot",
+                method="DELETE",
+            )
+            with urllib.request.urlopen(req_ca_del, timeout=5) as res:
+                self.assertTrue(json.loads(res.read().decode("utf-8"))["deleted"])
+
+            # Invalid custom-agent slug traversal rejected
+            req_ca_bad = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/custom-agents",
+                data=json.dumps({"slug": "../evil", "content": "# Bad", "scope": "global"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_ca_bad, timeout=5)
+            self.assertEqual(ctx.exception.code, 400)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/pipelines?lang=en", timeout=5) as res:
                 pipes = json.loads(res.read().decode("utf-8"))

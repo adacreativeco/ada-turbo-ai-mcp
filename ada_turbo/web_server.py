@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
+from . import __version__
 from .catalog import COMMAND_TO_AGENT, COMMAND_TO_SLUG
 from .paths import ensure_utf8_stdio, get_assets_root, get_status_file, load_dotenv_if_present
 from .tools_engine import (
@@ -31,14 +32,19 @@ from .workflow_manager import (
     BEHAVIOR_RULES,
     BEHAVIOR_RULES_EN,
     WorkflowManager,
+    delete_custom_agent,
+    delete_deliverable,
     get_brand_profile,
+    get_custom_agent,
     get_deliverable,
     get_last_local_event_ts,
+    list_custom_agents,
     list_deliverables,
     log_agent_action,
     read_agent_status,
     register_action_listener,
     resolve_agent_name_from_slug,
+    save_custom_agent,
     save_deliverable,
     set_brand_profile,
     update_deliverable_status,
@@ -520,7 +526,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if origin and _ALLOWED_ORIGIN_RE.match(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, x-api-key")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
@@ -560,7 +566,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         if path == "/api/events":
             self._handle_sse()
         elif path == "/api/status":
-            self._send_json(read_agent_status())
+            self._send_json({**read_agent_status(), "version": __version__})
         elif path == "/api/output":
             self._handle_output(parsed.query)
         elif path == "/api/commands":
@@ -575,6 +581,15 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/brand":
             content, bpath = get_brand_profile()
             self._send_json({"content": content, "path": str(bpath) if bpath else None})
+        elif path == "/api/custom-agents":
+            self._send_json(list_custom_agents())
+        elif path.startswith("/api/custom-agents/"):
+            slug = path[len("/api/custom-agents/") :].strip("/")
+            item = get_custom_agent(slug)
+            if not item:
+                self._send_json({"error": "Custom agent not found"}, 404)
+                return
+            self._send_json(item)
         elif path == "/api/ai-env-status":
             self._send_json(
                 {
@@ -633,8 +648,12 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             self._handle_llm_generate()
         elif path == "/api/llm-stream":
             self._handle_llm_stream()
+        elif path == "/api/llm-test":
+            self._handle_llm_test()
         elif path == "/api/brand":
             self._handle_brand_save()
+        elif path == "/api/custom-agents":
+            self._handle_custom_agent_save()
         elif path == "/api/deliverables":
             self._handle_deliverable_create()
         elif path == "/api/export-webhook":
@@ -663,6 +682,26 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, 400)
             except Exception as exc:
                 self._send_json({"error": str(exc)}, 500)
+        else:
+            self._send_json({"error": "Not found"}, 404)
+
+    def do_DELETE(self) -> None:
+        path = urlparse(self.path).path
+        if path.startswith("/api/deliverables/"):
+            did = path[len("/api/deliverables/") :].strip("/")
+            if not delete_deliverable(did):
+                self._send_json({"error": "Deliverable not found"}, 404)
+                return
+            self._send_json({"deleted": True, "id": did})
+        elif path.startswith("/api/custom-agents/"):
+            slug = path[len("/api/custom-agents/") :].strip("/")
+            try:
+                if not delete_custom_agent(slug):
+                    self._send_json({"error": "Custom agent not found"}, 404)
+                    return
+                self._send_json({"deleted": True, "slug": slug})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, 400)
         else:
             self._send_json({"error": "Not found"}, 404)
 
@@ -828,6 +867,128 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         except Exception as exc:
             self._send_json({"error": str(exc)}, 400)
 
+    def _handle_custom_agent_save(self) -> None:
+        try:
+            data = self._read_json_body()
+            slug = str(data.get("slug", ""))
+            content = str(data.get("content", ""))
+            scope = "global" if data.get("scope") == "global" else "project"
+            saved = save_custom_agent(slug, content, scope=scope)
+            self._send_json(saved, 201)
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+        except Exception as exc:
+            self._send_json({"error": str(exc)}, 500)
+
+    def _handle_llm_test(self) -> None:
+        """Lightweight provider connectivity check (never echoes or leaks API keys)."""
+        try:
+            data = self._read_json_body()
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 400)
+            return
+
+        provider = str(data.get("provider", "builtin")).lower()
+        api_key = _resolve_api_key(provider, str(data.get("apiKey", "")))
+        model = str(data.get("model", "")).strip()
+        base_url = str(data.get("baseUrl", "")).strip()
+
+        t0 = time.monotonic()
+        if provider == "builtin":
+            self._send_json(
+                {
+                    "ok": True,
+                    "provider": "builtin",
+                    "model": "local-template-engine",
+                    "latency_ms": 0,
+                    "detail": "Built-in template engine ready",
+                }
+            )
+            return
+
+        try:
+            if provider == "gemini":
+                if not api_key:
+                    self._send_json({"ok": False, "provider": provider, "error": "API key required"}, 400)
+                    return
+                req = urllib.request.Request(
+                    "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+                    headers={"x-goog-api-key": api_key, "User-Agent": f"ADA-Turbo/{__version__}"},
+                )
+                used_model = model or "gemini-2.5-flash"
+            elif provider == "openai":
+                if not api_key:
+                    self._send_json({"ok": False, "provider": provider, "error": "API key required"}, 400)
+                    return
+                req = urllib.request.Request(
+                    "https://api.openai.com/v1/models",
+                    headers={"Authorization": f"Bearer {api_key}", "User-Agent": f"ADA-Turbo/{__version__}"},
+                )
+                used_model = model or "gpt-4.1-mini"
+            elif provider == "anthropic":
+                if not api_key:
+                    self._send_json({"ok": False, "provider": provider, "error": "API key required"}, 400)
+                    return
+                req = urllib.request.Request(
+                    "https://api.anthropic.com/v1/models",
+                    headers={
+                        "x-api-key": api_key,
+                        "anthropic-version": "2023-06-01",
+                        "User-Agent": f"ADA-Turbo/{__version__}",
+                    },
+                )
+                used_model = model or "claude-sonnet-4-20250514"
+            elif provider in ("ollama", "custom"):
+                root = _resolve_base_url(provider, base_url)
+                headers = {"User-Agent": f"ADA-Turbo/{__version__}"}
+                if api_key:
+                    headers["Authorization"] = f"Bearer {api_key}"
+                req = urllib.request.Request(f"{root}/models", headers=headers)
+                used_model = model or ("llama3.2" if provider == "ollama" else "custom")
+            else:
+                self._send_json({"ok": False, "provider": provider, "error": f"Unknown provider: {provider}"}, 400)
+                return
+
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                status_code = getattr(resp, "status", 200)
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            self._send_json(
+                {
+                    "ok": 200 <= status_code < 300,
+                    "provider": provider,
+                    "model": used_model,
+                    "latency_ms": latency_ms,
+                    "detail": f"HTTP {status_code}",
+                }
+            )
+        except urllib.error.HTTPError as exc:
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            self._send_json(
+                {
+                    "ok": False,
+                    "provider": provider,
+                    "latency_ms": latency_ms,
+                    "error": f"HTTP {exc.code}",
+                },
+                502,
+            )
+        except ValueError as exc:
+            self._send_json({"ok": False, "provider": provider, "error": str(exc)}, 400)
+        except Exception as exc:
+            latency_ms = int((time.monotonic() - t0) * 1000)
+            safe_msg = str(exc)
+            if api_key:
+                safe_msg = safe_msg.replace(api_key, "***")
+            self._send_json(
+                {
+                    "ok": False,
+                    "provider": provider,
+                    "latency_ms": latency_ms,
+                    "error": safe_msg,
+                },
+                502,
+            )
+
     def _handle_deliverable_create(self) -> None:
         try:
             data = self._read_json_body()
@@ -881,7 +1042,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             req = urllib.request.Request(
                 webhook_url,
                 data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json", "User-Agent": "ADA-Turbo/2.0"},
+                headers={"Content-Type": "application/json", "User-Agent": f"ADA-Turbo/{__version__}"},
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 self._send_json({"sent": True, "status": getattr(resp, "status", 200)})
@@ -1096,6 +1257,16 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
 
         uvx_block = {"mcpServers": {"ada-turbo": {"command": "uvx", "args": ["ada-turbo-ai-mcp"]}}}
         local_block = {"mcpServers": {"ada-turbo": {"command": "python", "args": [server_path_unix]}}}
+        vscode_uvx = {
+            "servers": {
+                "ada-turbo": {"type": "stdio", "command": "uvx", "args": ["ada-turbo-ai-mcp"]}
+            }
+        }
+        vscode_local = {
+            "servers": {
+                "ada-turbo": {"type": "stdio", "command": "python", "args": [server_path_unix]}
+            }
+        }
 
         configs = {
             "absolute_path": server_path,
@@ -1104,6 +1275,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 "cursor": uvx_block,
                 "claude_desktop": uvx_block,
                 "windsurf": uvx_block,
+                "vscode": vscode_uvx,
                 "claude_code": "claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp",
             },
             "local": {
@@ -1111,6 +1283,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 "cursor": local_block,
                 "claude_desktop": local_block,
                 "windsurf": local_block,
+                "vscode": vscode_local,
                 "claude_code": f'claude mcp add ada-turbo -- python "{server_path_unix}"',
             },
             # Backward-compatible flat keys default to recommended uvx
@@ -1118,6 +1291,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             "claude_desktop": uvx_block,
             "cursor": uvx_block,
             "windsurf": uvx_block,
+            "vscode": vscode_uvx,
             "claude_code": "claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp",
         }
         self._send_json(configs)
@@ -1163,7 +1337,7 @@ def run_server(
     httpd = RobustThreadingTCPServer((host, target_port), OfficeHTTPRequestHandler)
     if not quiet:
         print("\n=======================================================", file=sys.stderr, flush=True)
-        print("🚀 ADA Turbo v2.0 Pixel Office Visualizer Ready!", file=sys.stderr, flush=True)
+        print(f"🚀 ADA Turbo v{__version__} Pixel Office Visualizer Ready!", file=sys.stderr, flush=True)
         print(f"📡 Web UI             : http://{host}:{target_port}", file=sys.stderr, flush=True)
         print(f"⚡ Server-Sent Events : http://{host}:{target_port}/api/events", file=sys.stderr, flush=True)
         print("🛑 Press Ctrl+C to stop", file=sys.stderr, flush=True)

@@ -2,6 +2,25 @@
 
 All notable changes to **ADA Turbo** are documented in this file.
 
+## [2.1.0] — 2026-12-29
+
+### Added
+- **Embedded MCP App redesign (`ui://ada-turbo/pixel-office.html`)**: Dark-studio layout matching the main workstation UI (`#0c0e13`, `#12151d`, `#f59e0b`), dynamic `__version__`, KPI strip (roles, custom agents, deliverables breakdown, pipelines, events), and zero external CDNs.
+- **Custom Agents Manager UI & REST CRUD**: `GET/POST/DELETE /api/custom-agents` and a new **Custom Agents** tab inside the Brand modal to create, edit, and delete `.ada-turbo/agents/*.md` roles directly from the browser (automatically surfaced in the Playground selector).
+- **LLM Connection Test (`POST /api/llm-test`)**: Verify Gemini, OpenAI, Anthropic, Ollama, Custom URL, or Builtin connectivity with latency reporting right inside the Model Settings modal (zero API key leakage).
+- **Deliverables Delete & Search**: Added `DELETE /api/deliverables/<id>`, CORS `DELETE` support, a live Kanban filter input, and per-card Delete buttons.
+- **Playground Preview / Raw Toggle**: Rendered Markdown preview by default with a one-click Raw source toggle and clean raw-source copy.
+- **Terminal Copy button**: One-click Copy Markdown action alongside Webhook and `.md` Download.
+- **Setup Wizard Windsurf & VS Code tabs**: Added `.vscode/mcp.json` (`servers`) and Windsurf configs to `/api/config` and the Setup modal.
+- **Localized CFO Calculator & Demo Mode Fallback**: All CFO form labels and mode names translate cleanly between TR and EN, and GitHub Pages Demo Mode now computes CFO metrics client-side.
+- **Global `Ctrl+K` / `Cmd+K` shortcut**: Opens the left sidebar (if collapsed) and focuses the agent search input.
+- **Dynamic version badge**: `/api/status` now returns `version` so the header pill stays automatically synced with `__version__`.
+
+### Fixed
+- **Intent routing for Customer Success**: Queries like `"müşteri churn analizi ve nps raporu yaz"` now route cleanly to `/cs` instead of `/growth`.
+- **Remaining `Press Start 2P` references**: Replaced the last two legacy pixel-font rules in `static/css/main.css` with `var(--font-mono)`.
+- **Narrow viewport collapsed panel border**: Cleared the 1px sidebar border when collapsed under `1100px` width.
+
 ## [2.0.1] — 2026-12-28
 
 ### Fixed

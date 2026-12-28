@@ -77,6 +77,8 @@ button, input, select, textarea { font-family: inherit; }
 
 @media (max-width: 1100px) {
     #app { grid-template-columns: 0px 1fr 0px; }
+    #app:not(.left-open) #panel-left { border: none; }
+    #app:not(.right-open) #panel-right { border: none; }
     #app.left-open { grid-template-columns: 256px 1fr 0px; }
     #app.right-open { grid-template-columns: 0px 1fr 272px; }
 }
@@ -734,9 +736,9 @@ button, input, select, textarea { font-family: inherit; }
 .zone-label {
     position: absolute;
     top: 58px; left: 12px;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 7px; letter-spacing: .5px;
-    opacity: .75;
+    font-family: var(--font-mono);
+    font-size: 9px; font-weight: 600; letter-spacing: .04em;
+    opacity: .85;
     z-index: 3;
     text-shadow: 0 1px 2px rgba(0,0,0,0.5);
 }
@@ -1147,8 +1149,9 @@ button, input, select, textarea { font-family: inherit; }
 .agent.is-working .work-label { opacity: 1; }
 
 .work-label-cmd {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 7px;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 600;
     color: var(--accent);
     margin-bottom: 2px;
 }
@@ -1732,6 +1735,91 @@ body.theme-day #stars-layer { opacity: 0.04; }
     transition: border-color 0.12s, color 0.12s;
 }
 .kanban-card-actions button:hover { border-color: var(--accent); color: var(--text); }
+.kanban-card-actions button.btn-danger:hover { border-color: var(--err); color: var(--err); }
+
+.segmented-mini {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+}
+.segmented-mini button {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+}
+.segmented-mini button:hover { color: var(--text); }
+.segmented-mini button.active {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.kanban-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 2px;
+}
+.kanban-toolbar input {
+    max-width: 320px;
+}
+
+.custom-agents-split {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+@media (max-width: 680px) {
+    .custom-agents-split { grid-template-columns: 1fr; overflow-y: auto; }
+}
+.custom-agents-list {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.custom-agent-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+}
+.custom-agent-row:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+.custom-agent-row.active { border-color: var(--accent); background: var(--accent-soft); }
+.custom-agent-meta { min-width: 0; flex: 1; }
+.custom-agent-slug { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); }
+.custom-agent-name { font-size: 11px; color: var(--text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.custom-agent-del {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.custom-agent-del:hover { color: var(--err); border-color: rgba(239, 68, 68, 0.35); }
 
 /* Non-blocking Toast Notifications */
 #toast-container {

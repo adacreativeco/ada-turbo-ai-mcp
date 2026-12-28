@@ -275,7 +275,8 @@ INTENT_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "/cs": (
         "müşteri başarısı", "customer success", "nps", "sağlık skoru", "health score",
-        "save call", "expansion", "upsell", "ticket sentiment",
+        "save call", "expansion", "upsell", "ticket sentiment", "müşteri churn",
+        "churn analizi", "churn uyarısı", "müşteri kaybı",
     ),
     "/kriz": (
         "kriz", "crisis", "downtime", "kesinti", "sızıntı", "breach", "holding statement",

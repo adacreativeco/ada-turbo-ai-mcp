@@ -1,6 +1,6 @@
 [project]
 name = "ada-turbo-ai-mcp"
-version = "2.0.1"
+version = "2.1.0"
 description = "ADA Creative Co. Agency OS delivers 26 AI roles over MCP (Model Context Protocol) and a retro Pixel Office Web Visualizer."
 readme = "README.md"
 requires-python = ">=3.10"

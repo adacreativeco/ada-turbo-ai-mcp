@@ -55,7 +55,7 @@ Open `http://127.0.0.1:8000` (auto-selects a free port if `8000` is busy).
 
 ## IDE Setup (MCP)
 
-Add to Antigravity (`mcp_config.json`), Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`), or Claude Desktop (`claude_desktop_config.json`):
+Add to Antigravity (`mcp_config.json`), Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`), Windsurf, VS Code (`.vscode/mcp.json`), or Claude Desktop (`claude_desktop_config.json`):
 
 ```json
 {
@@ -75,7 +75,7 @@ claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 
 ---
 
-## Key Capabilities (v2.0.1)
+## Key Capabilities (v2.1.0)
 
 | Area | What's included |
 | --- | --- |
@@ -83,11 +83,11 @@ claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 | **Token-Efficient Slicing** | Calling `/copy tagline` sends only the Copywriter section instead of the entire department doc (`-89.4%` on `/seo-altyapisi`, `-87.6%` on `/cfo`, `-76.9%` on `/copy`) |
 | **Routing & Aliases** | Canonical Turkish commands, English aliases (`/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager`), and free-text intent routing |
 | **Multi-Agent Pipelines** | `ada_pipeline` chains roles sequentially: `launch`, `crisis`, `growth`, `new-product`, `content-engine` |
-| **Brand Profile & Custom Agents** | `.ada-turbo/brand.md` auto-injection and custom roles under `.ada-turbo/agents/*.md` |
-| **Deterministic Tools** | `ada_cfo_hesapla` (exact MRR, NRR, GRR, LTV:CAC, P&L, 4-scenario Runway), `ada_seo_denetle` (SSRF-protected live URL audit), `ada_marka_domain_kontrol` (preliminary DNS check) — available over both MCP and the Web UI **Tools** modal |
-| **Live LLM Streaming** | Real token-by-token SSE streaming (`/api/llm-stream`) for Gemini, OpenAI, Anthropic Claude, Ollama, and custom OpenAI-compatible endpoints, with `.env` key auto-loading and token/cost tracking |
-| **Deliverables Kanban** | Save real outputs, move cards across `Draft` → `QC Review` → `Approved`, download `.md`, or export via Slack/Discord/HTTPS webhook |
-| **Pixel Office UI** | Dark-studio workstation UI (`Space Grotesk` / `Inter` / `JetBrains Mono`), single **38.7 KB** sprite atlas (52 strips → 1 request), Day/Night backdrop, optional 8-bit Web Audio cues, collapsible sidebars, TR/EN toggle, and standalone Demo Mode |
+| **Brand Profile & Custom Agents** | `.ada-turbo/brand.md` auto-injection and browser CRUD manager for custom roles under `.ada-turbo/agents/*.md` |
+| **Deterministic Tools** | `ada_cfo_hesapla` (exact MRR, NRR, GRR, LTV:CAC, P&L, 4-scenario Runway — works in Demo Mode too!), `ada_seo_denetle` (SSRF-protected live URL audit), `ada_marka_domain_kontrol` (preliminary DNS check) — available over both MCP and the Web UI **Tools** modal |
+| **Live LLM Streaming** | Real token-by-token SSE streaming (`/api/llm-stream`) + live **Test Connection** (`/api/llm-test`) for Gemini, OpenAI, Anthropic Claude, Ollama, and custom OpenAI-compatible endpoints, with `.env` key auto-loading and token/cost tracking |
+| **Deliverables Kanban** | Save real outputs, search/filter cards, move across `Draft` → `QC Review` → `Approved`, delete, copy, download `.md`, or export via Slack/Discord/HTTPS webhook |
+| **Pixel Office UI** | Dark-studio workstation UI (`Space Grotesk` / `Inter` / `JetBrains Mono`), Playground Preview/Raw toggle, `Ctrl+K` quick search, single **38.7 KB** sprite atlas (52 strips → 1 request), Day/Night backdrop, optional 8-bit Web Audio cues, collapsible sidebars, TR/EN toggle, and standalone Demo Mode |
 | **Security Hardening** | `127.0.0.1` default bind, localhost-only CORS, strict static asset allowlist, reference path-traversal whitelist, SSRF IP blocking, `x-goog-api-key` header for Gemini, and XSS-safe Markdown escaping |
 
 ---

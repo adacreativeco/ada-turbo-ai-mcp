@@ -6,6 +6,7 @@ import inspect
 import json
 from typing import Any
 
+from . import __version__
 from .catalog import COMMAND_ALIASES, COMMAND_TO_AGENT, PIPELINES
 from .paths import ensure_utf8_stdio, load_dotenv_if_present
 from .tools_engine import audit_seo_url, calculate_cfo_metrics, check_brand_domains
@@ -473,63 +474,190 @@ def deliverables_resource() -> str:
     meta={"ui": {"prefersBorder": False}},
 )
 def pixel_office_mcp_app() -> str:
-    """Self-contained HTML MCP App view (zero external scripts/CDNs)."""
-    status = read_agent_status()
-    deliverables = list_deliverables(limit=10)
-    history = status.get("history", [])[:10]
-    active = status.get("active_agent") or "Idle"
+    """Self-contained dark-studio HTML MCP App view (zero external scripts/CDNs)."""
     import html as html_lib
 
+    status = read_agent_status()
+    deliverables = list_deliverables(limit=12)
+    custom_agents = list_custom_agents()
+    history = status.get("history", [])[:10]
+    active = status.get("active_agent") or "Idle"
+    is_busy = bool(status.get("active_agent"))
+
+    all_delivs = list_deliverables(limit=100)
+    cnt_draft = sum(1 for d in all_delivs if d.get("status", "draft") == "draft")
+    cnt_qc = sum(1 for d in all_delivs if d.get("status") == "qc")
+    cnt_approved = sum(1 for d in all_delivs if d.get("status") == "approved")
+
     hist_rows = "".join(
-        f"<div class='row'><span class='badge'>{html_lib.escape(str(h.get('status', 'ok')))}</span>"
-        f"<strong>{html_lib.escape(str(h.get('agent', '')))}</strong> "
-        f"<code>{html_lib.escape(str(h.get('command', '')))}</code>"
-        f"<div class='task'>{html_lib.escape(str(h.get('task', '')))}</div></div>"
+        f"<div class='row'>"
+        f"<div class='row-head'>"
+        f"<span class='row-title'>{html_lib.escape(str(h.get('agent', '')))}</span>"
+        f"<span class='badge st-{html_lib.escape(str(h.get('status', 'ok')))}'>{html_lib.escape(str(h.get('status', 'ok')).upper())}</span>"
+        f"</div>"
+        f"<code class='cmd'>{html_lib.escape(str(h.get('command', '')))}</code>"
+        f"<div class='task'>{html_lib.escape(str(h.get('task', '')) or '—')}</div>"
+        f"</div>"
         for h in history
-    ) or "<p class='dim'>No recent activity yet.</p>"
+    ) or "<div class='empty'>No recent activity yet.</div>"
 
     deliv_rows = "".join(
-        f"<div class='row'><span class='badge st-{html_lib.escape(str(d.get('status','draft')))}'>"
-        f"{html_lib.escape(str(d.get('status','draft')).upper())}</span>"
-        f"<strong>{html_lib.escape(str(d.get('agent','')))}</strong> "
-        f"<code>{html_lib.escape(str(d.get('command','')))}</code></div>"
+        f"<div class='row'>"
+        f"<div class='row-head'>"
+        f"<span class='row-title'>{html_lib.escape(str(d.get('agent', '')))}</span>"
+        f"<span class='badge st-{html_lib.escape(str(d.get('status', 'draft')))}'>{html_lib.escape(str(d.get('status', 'draft')).upper())}</span>"
+        f"</div>"
+        f"<code class='cmd'>{html_lib.escape(str(d.get('command', '')))}</code>"
+        f"<div class='task'>{html_lib.escape(str(d.get('task', ''))[:80] or '—')}</div>"
+        f"</div>"
         for d in deliverables
-    ) or "<p class='dim'>No saved deliverables yet.</p>"
+    ) or "<div class='empty'>No saved deliverables yet.</div>"
 
     pipe_rows = "".join(
-        f"<div class='pill'><strong>{html_lib.escape(k)}</strong>: {html_lib.escape(v['title_en'])} ({len(v['steps'])} steps)</div>"
+        f"<div class='pipe'>"
+        f"<div class='pipe-head'><code class='cmd'>/{html_lib.escape(k)}</code>"
+        f"<span class='pipe-steps'>{len(v['steps'])} steps</span></div>"
+        f"<div class='pipe-title'>{html_lib.escape(v['title_en'])}</div>"
+        f"</div>"
         for k, v in PIPELINES.items()
     )
+
+    dot_cls = "dot busy" if is_busy else "dot"
+    ver = html_lib.escape(__version__)
 
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>ADA Turbo Pixel Office</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ADA Turbo v{ver} — Agency OS</title>
 <style>
-  body {{ margin:0; padding:16px; background:#0b0d14; color:#e2e8f0; font-family:ui-monospace,Consolas,monospace; }}
-  h1 {{ font-size:15px; color:#fbbf24; margin:0 0 8px; letter-spacing:1px; }}
-  h2 {{ font-size:11px; color:#38bdf8; margin:16px 0 8px; text-transform:uppercase; }}
-  .grid {{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }}
-  .card {{ background:#141824; border:2px solid #2d3548; padding:12px; }}
-  .active {{ color:#34d399; font-weight:bold; }}
-  .row {{ border-bottom:1px solid #1e2536; padding:6px 0; font-size:11px; }}
-  .task {{ color:#94a3b8; margin-top:2px; font-size:10px; }}
-  .badge {{ background:#1e293b; color:#fbbf24; padding:1px 5px; margin-right:6px; font-size:9px; border:1px solid #475569; }}
-  .st-approved {{ color:#34d399; border-color:#059669; }}
-  .st-qc {{ color:#fbbf24; border-color:#d97706; }}
-  .pill {{ background:#111520; border:1px solid #334155; padding:6px 8px; margin-bottom:6px; font-size:11px; }}
-  .dim {{ color:#64748b; font-size:11px; }}
-  code {{ color:#a78bfa; }}
-  a {{ color:#38bdf8; }}
-  @media (max-width:640px) {{ .grid {{ grid-template-columns:1fr; }} }}
+  :root {{
+    --bg: #0c0e13;
+    --panel: #12151d;
+    --surface: #181c26;
+    --border: #252b3b;
+    --text: #e6eaf2;
+    --muted: #98a2b8;
+    --dim: #646f85;
+    --accent: #f59e0b;
+    --accent-soft: rgba(245, 158, 11, 0.12);
+    --ok: #22c55e;
+    --qc: #38bdf8;
+    --ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, system-ui, sans-serif;
+    --mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{ background: var(--bg); color: var(--text); font-family: var(--ui); padding: 16px; line-height: 1.45; }}
+  .header {{
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;
+  }}
+  .brand {{ display: flex; align-items: center; gap: 10px; }}
+  .logo {{
+    width: 30px; height: 30px; border-radius: 7px; background: var(--accent-soft);
+    border: 1px solid rgba(245, 158, 11, 0.35); display: grid; place-items: center; color: var(--accent);
+  }}
+  .title {{ font-size: 15px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 7px; }}
+  .ver {{
+    font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid rgba(245, 158, 11, 0.25); padding: 1px 6px; border-radius: 4px;
+  }}
+  .sub {{ font-size: 11px; color: var(--dim); margin-top: 1px; }}
+  .status-pill {{
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 4px 10px;
+  }}
+  .dot {{ width: 7px; height: 7px; border-radius: 99px; background: var(--ok); }}
+  .dot.busy {{ background: var(--accent); }}
+  .kpis {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }}
+  .kpi {{
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+  }}
+  .kpi-label {{ font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dim); }}
+  .kpi-val {{ font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--text); }}
+  .kpi-sub {{ font-size: 10.5px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }}
+  .grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }}
+  .card {{
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+  }}
+  .card h2 {{
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border);
+  }}
+  .row {{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 10px; margin-bottom: 7px;
+  }}
+  .row:last-child {{ margin-bottom: 0; }}
+  .row-head {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }}
+  .row-title {{ font-size: 12px; font-weight: 600; color: var(--text); }}
+  .cmd {{ font-family: var(--mono); font-size: 10.5px; color: var(--accent); display: inline-block; margin-top: 2px; }}
+  .task {{ font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+  .badge {{
+    font-family: var(--mono); font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+  }}
+  .st-draft {{ color: var(--accent); border-color: rgba(245, 158, 11, 0.35); }}
+  .st-qc {{ color: var(--qc); border-color: rgba(56, 189, 248, 0.35); }}
+  .st-approved, .st-completed {{ color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }}
+  .st-started {{ color: var(--accent); border-color: rgba(245, 158, 11, 0.35); }}
+  .pipes {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }}
+  .pipe {{
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 9px 10px;
+  }}
+  .pipe-head {{ display: flex; align-items: center; justify-content: space-between; gap: 6px; }}
+  .pipe-steps {{ font-family: var(--mono); font-size: 10px; color: var(--dim); }}
+  .pipe-title {{ font-size: 11.5px; color: var(--text); margin-top: 4px; }}
+  .empty {{ font-size: 11.5px; color: var(--dim); padding: 10px 2px; }}
+  .footer {{
+    font-size: 11px; color: var(--dim); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 4px 2px 0;
+  }}
+  .footer a {{ color: var(--accent); text-decoration: none; }}
+  .footer a:hover {{ text-decoration: underline; }}
+  @media (max-width: 640px) {{
+    .grid {{ grid-template-columns: 1fr; }}
+    .kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  }}
 </style>
 </head>
 <body>
-  <h1>▲ ADA TURBO v2.0 — PIXEL OFFICE</h1>
-  <div class="card">
-    <div>Active Agent: <span class="active">{html_lib.escape(str(active))}</span> | Total Roles: <strong>{len(COMMAND_TO_AGENT)}</strong> | Commercial: <strong>getadaai.com</strong></div>
+  <div class="header">
+    <div class="brand">
+      <div class="logo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12,3 22,20 2,20"/></svg>
+      </div>
+      <div>
+        <div class="title">ADA Turbo <span class="ver">v{ver}</span></div>
+        <div class="sub">Agency OS · {len(COMMAND_TO_AGENT)} AI Roles · MCP App</div>
+      </div>
+    </div>
+    <div class="status-pill"><span class="{dot_cls}"></span><span>{html_lib.escape(str(active))}</span></div>
   </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Roles</div>
+      <div class="kpi-val">{len(COMMAND_TO_AGENT)}</div>
+      <div class="kpi-sub">+{len(custom_agents)} custom</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Deliverables</div>
+      <div class="kpi-val">{len(all_delivs)}</div>
+      <div class="kpi-sub">D:{cnt_draft} Q:{cnt_qc} A:{cnt_approved}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Pipelines</div>
+      <div class="kpi-val">{len(PIPELINES)}</div>
+      <div class="kpi-sub">multi-agent</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Events</div>
+      <div class="kpi-val">{len(status.get('history', []))}</div>
+      <div class="kpi-sub">recent log</div>
+    </div>
+  </div>
+
   <div class="grid">
     <div class="card">
       <h2>Recent Activity</h2>
@@ -540,9 +668,15 @@ def pixel_office_mcp_app() -> str:
       {deliv_rows}
     </div>
   </div>
-  <div class="card" style="margin-top:12px">
+
+  <div class="card">
     <h2>Multi-Agent Pipelines</h2>
-    {pipe_rows}
+    <div class="pipes">{pipe_rows}</div>
+  </div>
+
+  <div class="footer">
+    <span>ADA Creative Co. · Noncommercial License (PolyForm)</span>
+    <span>Commercial use: <a href="https://getadaai.com" target="_blank" rel="noopener">getadaai.com</a></span>
   </div>
 </body>
 </html>"""
