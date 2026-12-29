@@ -2,6 +2,7 @@
 
 [![MCP](https://img.shields.io/badge/MCP-Model_Context_Protocol-f59e0b?style=flat-square)](https://modelcontextprotocol.io/)
 [![PyPI](https://img.shields.io/pypi/v/ada-turbo-ai-mcp?style=flat-square&color=3775A9)](https://pypi.org/project/ada-turbo-ai-mcp/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Pixel_Office-f59e0b?style=flat-square)](https://adacreativeco.github.io/ada-turbo-ai-mcp/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square)](https://python.org)
 [![License](https://img.shields.io/badge/License-PolyForm_NC-22c55e?style=flat-square)](LICENSE)
 [![Commercial](https://img.shields.io/badge/Commercial-getadaai.com-f97316?style=flat-square)](https://getadaai.com)
@@ -15,6 +16,8 @@ Turn your IDE into a structured 26-role creative agency. **ADA Turbo** exposes t
 ---
 
 ## Preview
+
+**Live Demo (no install required):** [adacreativeco.github.io/ada-turbo-ai-mcp](https://adacreativeco.github.io/ada-turbo-ai-mcp/)
 
 ![ADA Turbo Pixel Office](animasyonlar/ada-turbo-walk-preview.gif)
 
