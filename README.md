@@ -36,8 +36,10 @@ uvx ada-turbo-ai-mcp
 
 Common flags:
 ```bash
-uvx ada-turbo-ai-mcp --web                                      # Web visualizer only
+uvx ada-turbo-ai-mcp --web --open                               # Web visualizer only + open browser
 uvx ada-turbo-ai-mcp --no-web                                   # Headless MCP stdio only
+uvx ada-turbo-ai-mcp doctor                                     # Check Python, MCP SDK, keys & port
+uvx ada-turbo-ai-mcp --version                                  # Print installed version
 uvx ada-turbo-ai-mcp --transport streamable-http --mcp-port 8001 # Remote MCP HTTP
 ```
 
@@ -78,20 +80,20 @@ claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 
 ---
 
-## Key Capabilities (v2.1.0)
+## Key Capabilities (v2.2.0)
 
 | Area | What's included |
 | --- | --- |
 | **MCP Server (v1 & v2)** | Dual compatibility with `mcp>=2.0` (`MCPServer`) and `mcp 1.x` (`FastMCP`), 11 annotated tools, 5+ resources, 13 slash prompts, and `ui://ada-turbo/pixel-office.html` MCP App (`ada_ofis`) |
 | **Token-Efficient Slicing** | Calling `/copy tagline` sends only the Copywriter section instead of the entire department doc (`-89.4%` on `/seo-altyapisi`, `-87.6%` on `/cfo`, `-76.9%` on `/copy`) |
 | **Routing & Aliases** | Canonical Turkish commands, English aliases (`/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager`), and free-text intent routing |
-| **Multi-Agent Pipelines** | `ada_pipeline` chains roles sequentially: `launch`, `crisis`, `growth`, `new-product`, `content-engine` |
+| **Multi-Agent Pipelines** | `ada_pipeline` & real chained `POST /api/pipeline-stream` sequentially execute roles (`launch`, `crisis`, `growth`, `new-product`, `content-engine`), passing prior outputs to the next agent and saving step + combined deliverables |
 | **Brand Profile & Custom Agents** | `.ada-turbo/brand.md` auto-injection and browser CRUD manager for custom roles under `.ada-turbo/agents/*.md` |
 | **Deterministic Tools** | `ada_cfo_hesapla` (exact MRR, NRR, GRR, LTV:CAC, P&L, 4-scenario Runway — works in Demo Mode too!), `ada_seo_denetle` (SSRF-protected live URL audit), `ada_marka_domain_kontrol` (preliminary DNS check) — available over both MCP and the Web UI **Tools** modal |
 | **Live LLM Streaming** | Real token-by-token SSE streaming (`/api/llm-stream`) + live **Test Connection** (`/api/llm-test`) for Gemini, OpenAI, Anthropic Claude, Ollama, and custom OpenAI-compatible endpoints, with `.env` key auto-loading and token/cost tracking |
 | **Deliverables Kanban** | Save real outputs, search/filter cards, move across `Draft` → `QC Review` → `Approved`, delete, copy, download `.md`, or export via Slack/Discord/HTTPS webhook |
 | **Pixel Office UI** | Dark-studio workstation UI (`Space Grotesk` / `Inter` / `JetBrains Mono`), Playground Preview/Raw toggle, `Ctrl+K` quick search, single **38.7 KB** sprite atlas (52 strips → 1 request), Day/Night backdrop, optional 8-bit Web Audio cues, collapsible sidebars, TR/EN toggle, and standalone Demo Mode |
-| **Security Hardening** | `127.0.0.1` default bind, localhost-only CORS, strict static asset allowlist, reference path-traversal whitelist, SSRF IP blocking, `x-goog-api-key` header for Gemini, and XSS-safe Markdown escaping |
+| **Security Hardening** | `127.0.0.1` default bind, localhost-only CORS, strict static asset allowlist, reference path-traversal whitelist, SSRF IP & redirect-hop blocking, `x-goog-api-key` header for Gemini, and XSS-safe Markdown escaping |
 
 ---
 

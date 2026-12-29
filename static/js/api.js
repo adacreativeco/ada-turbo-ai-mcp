@@ -491,17 +491,59 @@ function runPlaygroundPipeline() {
         .catch(err => { renderPlaygroundOutput('Error: ' + err.message); });
 }
 
+async function streamPipelineRequest(payload, onStepStart, onDelta, onStepDone, onDone, onError) {
+    try {
+        const res = await fetch('/api/pipeline-stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buf = '';
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const parts = buf.split('\n\n');
+            buf = parts.pop() || '';
+            for (const part of parts) {
+                const line = part.trim();
+                if (!line.startsWith('data:')) continue;
+                try {
+                    const evt = JSON.parse(line.slice(5).trim());
+                    if (evt.type === 'step_start' && onStepStart) onStepStart(evt);
+                    else if (evt.type === 'delta' && onDelta) onDelta(evt.text || '');
+                    else if (evt.type === 'step_done' && onStepDone) onStepDone(evt);
+                    else if (evt.type === 'done' && onDone) onDone(evt);
+                    else if (evt.type === 'error' && onError) onError(evt.error || 'Pipeline error');
+                } catch (_) { /* ignore malformed chunk */ }
+            }
+        }
+    } catch (err) {
+        if (onError) onError(err.message || String(err));
+    }
+}
+
 function runPlaygroundLiveAI() {
     const komutRaw = document.getElementById('play-command').value;
-    const komut = komutRaw.startsWith('pipeline:') ? '/strateji yaratici-brief' : komutRaw;
+    const isPipeline = komutRaw.startsWith('pipeline:');
     const gorev = document.getElementById('play-task').value;
     const output = document.getElementById('playground-output');
     const usageBar = document.getElementById('playground-usage-bar');
     const btn = document.getElementById('btn-run-live-ai');
-    if (!komut) return;
+    if (!komutRaw) return;
 
     if (demoMode) {
-        renderPlaygroundOutput('# Demo Mode\nRun `uvx ada-turbo-ai-mcp` locally to stream from Gemini, OpenAI, Claude, or Ollama.');
+        if (isPipeline) {
+            const pipeId = komutRaw.slice(9);
+            const found = DEMO_PIPELINES.find(p => p.id === pipeId) || DEMO_PIPELINES[0];
+            found.agents.forEach((ag, i) => setTimeout(() => triggerWork(ag, `[${pipeId}]`, gorev || 'Demo pipeline'), i * 350));
+            renderPlaygroundOutput(`# Demo Pipeline: ${found.title_en}\n- Agents: ${found.agents.join(' -> ')}\n\nRun locally with \`uvx ada-turbo-ai-mcp\` for chained live streaming.`);
+        } else {
+            renderPlaygroundOutput('# Demo Mode\nRun `uvx ada-turbo-ai-mcp` locally to stream from Gemini, OpenAI, Claude, or Ollama.');
+        }
         return;
     }
 
@@ -512,13 +554,58 @@ function runPlaygroundLiveAI() {
     renderPlaygroundOutput('', true);
     if (usageBar) usageBar.textContent = '';
 
+    if (isPipeline) {
+        const pipeId = komutRaw.slice(9);
+        streamPipelineRequest(
+            {
+                pipeline: pipeId,
+                gorev,
+                provider: conf.provider,
+                apiKey: conf.apiKey,
+                model: conf.model,
+                baseUrl: conf.baseUrl,
+                lang: currentLang.toLowerCase()
+            },
+            (step) => {
+                btn.textContent = `${step.index}/${step.total} · ${step.agent}...`;
+            },
+            (chunk) => {
+                playgroundRawText += chunk;
+                renderPlaygroundOutput(playgroundRawText, true);
+            },
+            (stepDone) => {
+                if (usageBar) {
+                    usageBar.textContent = `Step ${stepDone.index}/${stepDone.total} saved (${stepDone.deliverable_id || '-'})`;
+                }
+            },
+            (doneEvt) => {
+                btn.disabled = false;
+                btn.textContent = TRANSLATIONS[currentLang].run_live_ai;
+                renderPlaygroundOutput(doneEvt.output || playgroundRawText, false);
+                if (output) output.scrollTop = 0;
+                const u = doneEvt.usage || {};
+                if (usageBar) {
+                    usageBar.textContent = `Pipeline: ${doneEvt.pipeline} · Model: ${doneEvt.model || conf.provider} · Tokens: ${u.input_tokens || 0}→${u.output_tokens || 0} · Est: $${u.cost_usd || 0} · ID: ${doneEvt.deliverable_id || '-'}`;
+                }
+                if (window.ADAAudio) window.ADAAudio.playComplete();
+            },
+            (errMsg) => {
+                btn.disabled = false;
+                btn.textContent = TRANSLATIONS[currentLang].run_live_ai;
+                renderPlaygroundOutput(`Error: ${errMsg}`, false);
+                if (window.ADAAudio) window.ADAAudio.playError();
+            }
+        );
+        return;
+    }
+
     streamLLMRequest(
         {
             provider: conf.provider,
             apiKey: conf.apiKey,
             model: conf.model,
             baseUrl: conf.baseUrl,
-            komut,
+            komut: komutRaw,
             gorev,
             lang: currentLang.toLowerCase()
         },

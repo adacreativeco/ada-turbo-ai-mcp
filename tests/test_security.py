@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.resolve()))
 
-from ada_turbo.tools_engine import validate_public_url
+from ada_turbo.tools_engine import _SafeRedirectHandler, validate_public_url
 from ada_turbo.web_server import OfficeHTTPRequestHandler, RobustThreadingTCPServer, find_free_port
 from ada_turbo.workflow_manager import WorkflowManager
 
@@ -84,6 +84,18 @@ class TestSecurity(unittest.TestCase):
         ):
             ok, _ = validate_public_url(bad_url)
             self.assertFalse(ok, f"Expected SSRF block for {bad_url}")
+
+    def test_ssrf_redirect_guard_blocks_internal_targets(self):
+        handler = _SafeRedirectHandler(max_redirects=2)
+        req = urllib.request.Request("https://example.com/start")
+        for target in (
+            "http://127.0.0.1:8000/api/status",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://localhost/admin",
+            "file:///etc/passwd",
+        ):
+            with self.assertRaises(urllib.error.URLError, msg=f"Expected redirect block for {target}"):
+                handler.redirect_request(req, None, 302, "Found", {}, target)
 
     def test_frontend_xss_escaping_present(self):
         js = (Path(__file__).parent.parent / "static" / "js" / "api.js").read_text(encoding="utf-8")

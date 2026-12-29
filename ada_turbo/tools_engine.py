@@ -12,6 +12,8 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
+from . import __version__
+
 # ==============================================================================
 # SSRF PROTECTION HELPERS
 # ==============================================================================
@@ -316,9 +318,45 @@ class _SEOHTMLParser(HTMLParser):
         return " ".join("".join(self.title_parts).split())
 
 
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-validate every HTTP redirect hop against SSRF protections."""
+
+    def __init__(self, max_redirects: int = 3) -> None:
+        self.max_redirects = max_redirects
+        self._seen = 0
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        self._seen += 1
+        if self._seen > self.max_redirects:
+            raise urllib.error.URLError(f"Too many redirects (max {self.max_redirects}).")
+        target = urljoin(req.full_url, newurl)
+        ok, reason = validate_public_url(target)
+        if not ok:
+            raise urllib.error.URLError(f"Blocked redirect target: {reason}")
+        return super().redirect_request(req, fp, code, msg, headers, target)
+
+
+def safe_urlopen(
+    req_or_url: urllib.request.Request | str,
+    timeout: int = 10,
+    max_redirects: int = 3,
+) -> Any:
+    """Open an HTTP(S) URL while re-validating every redirect hop for SSRF safety."""
+    opener = urllib.request.build_opener(_SafeRedirectHandler(max_redirects=max_redirects))
+    return opener.open(req_or_url, timeout=timeout)
+
+
 def _safe_fetch(url: str, timeout: int = 8) -> tuple[int, str]:
-    req = urllib.request.Request(url, headers={"User-Agent": "ADA-Turbo-SEO-Auditor/2.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    req = urllib.request.Request(url, headers={"User-Agent": f"ADA-Turbo-SEO-Auditor/{__version__}"})
+    with safe_urlopen(req, timeout=timeout) as resp:
         status = getattr(resp, "status", 200)
         body = resp.read(512 * 1024).decode("utf-8", errors="replace")
         return status, body

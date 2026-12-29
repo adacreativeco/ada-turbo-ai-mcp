@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -295,6 +296,34 @@ class TestWorkflowAndMCP(unittest.TestCase):
                 urllib.request.urlopen(req_ca_bad, timeout=5)
             self.assertEqual(ctx.exception.code, 400)
 
+            # Live chained multi-agent pipeline streaming (POST /api/pipeline-stream)
+            req_pipe = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/pipeline-stream",
+                data=json.dumps({
+                    "pipeline": "kriz",
+                    "gorev": "API outage communication",
+                    "provider": "builtin",
+                    "lang": "en",
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req_pipe, timeout=15) as res:
+                self.assertEqual(res.status, 200)
+                pipe_events = []
+                for line in res.read().decode("utf-8").splitlines():
+                    line = line.strip()
+                    if line.startswith("data:"):
+                        pipe_events.append(json.loads(line[5:].strip()))
+                starts = [e for e in pipe_events if e.get("type") == "step_start"]
+                dones = [e for e in pipe_events if e.get("type") == "step_done"]
+                final = [e for e in pipe_events if e.get("type") == "done"]
+                self.assertEqual(len(starts), 4)
+                self.assertEqual(len(dones), 4)
+                self.assertEqual(len(final), 1)
+                self.assertEqual(final[0]["pipeline"], "kriz")
+                self.assertTrue(bool(final[0].get("deliverable_id")))
+                self.assertIn("Crisis", final[0]["output"])
+
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/pipelines?lang=en", timeout=5) as res:
                 pipes = json.loads(res.read().decode("utf-8"))
                 self.assertGreaterEqual(len(pipes), 5)
@@ -339,6 +368,116 @@ class TestWorkflowAndMCP(unittest.TestCase):
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+    def test_cli_version_and_doctor(self):
+        env = {**os.environ, "ADA_TURBO_STATE_DIR": self._tmp.name}
+        ver = subprocess.run(
+            [sys.executable, "-m", "ada_turbo.cli", "--version"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=15,
+        )
+        self.assertEqual(ver.returncode, 0, ver.stderr)
+        self.assertIn(__version__, ver.stdout)
+
+        doc = subprocess.run(
+            [sys.executable, "-m", "ada_turbo.cli", "doctor"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=15,
+        )
+        self.assertEqual(doc.returncode, 0, doc.stderr)
+        self.assertIn("Doctor", doc.stdout)
+        self.assertIn("atlas=OK", doc.stdout)
+        self.assertIn("26 roles", doc.stdout)
+
+    def test_mcp_stdio_jsonrpc_e2e(self):
+        """Real subprocess MCP stdio handshake: initialize -> tools/list -> tools/call -> resources/read."""
+        env = {**os.environ, "ADA_TURBO_STATE_DIR": self._tmp.name, "PYTHONUNBUFFERED": "1"}
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "ada_turbo.cli", "--no-web"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            env=env,
+        )
+        try:
+            def _send(msg):
+                assert proc.stdin is not None
+                proc.stdin.write(json.dumps(msg) + "\n")
+                proc.stdin.flush()
+
+            def _recv():
+                assert proc.stdout is not None
+                line = proc.stdout.readline()
+                self.assertTrue(bool(line), "Unexpected EOF from MCP stdio server")
+                return json.loads(line)
+
+            _send({
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "ada-e2e-test", "version": "1.0.0"},
+                },
+            })
+            init_resp = _recv()
+            self.assertEqual(init_resp.get("id"), 1)
+            self.assertIn("result", init_resp)
+
+            _send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+            _send({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+            tools_resp = _recv()
+            self.assertEqual(tools_resp.get("id"), 2)
+            t_names = {t["name"] for t in tools_resp["result"]["tools"]}
+            self.assertIn("ada_cfo_hesapla", t_names)
+            self.assertIn("ada_ofis", t_names)
+
+            _send({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "ada_cfo_hesapla",
+                    "arguments": {
+                        "mode": "runway",
+                        "veri_json": json.dumps({
+                            "cash_balance": 1200000,
+                            "monthly_revenue": 100000,
+                            "monthly_expenses": 200000,
+                        }),
+                    },
+                },
+            })
+            call_resp = _recv()
+            self.assertEqual(call_resp.get("id"), 3)
+            self.assertIn("12.0", json.dumps(call_resp["result"]))
+
+            _send({
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "resources/read",
+                "params": {"uri": "ui://ada-turbo/pixel-office.html"},
+            })
+            res_resp = _recv()
+            self.assertEqual(res_resp.get("id"), 4)
+            contents = res_resp["result"]["contents"]
+            self.assertIn(f"v{__version__}", contents[0]["text"])
+        finally:
+            if proc.stdin:
+                proc.stdin.close()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
 
 
 if __name__ == "__main__":

@@ -20,12 +20,13 @@ from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__
-from .catalog import COMMAND_TO_AGENT, COMMAND_TO_SLUG
+from .catalog import COMMAND_TO_AGENT, COMMAND_TO_SLUG, PIPELINES, resolve_pipeline_key
 from .paths import ensure_utf8_stdio, get_assets_root, get_status_file, load_dotenv_if_present
 from .tools_engine import (
     audit_seo_url,
     calculate_cfo_metrics,
     check_brand_domains,
+    safe_urlopen,
     validate_public_url,
 )
 from .workflow_manager import (
@@ -644,6 +645,8 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             self._handle_workflow()
         elif path == "/api/pipeline":
             self._handle_pipeline()
+        elif path == "/api/pipeline-stream":
+            self._handle_pipeline_stream()
         elif path == "/api/llm-generate":
             self._handle_llm_generate()
         elif path == "/api/llm-stream":
@@ -1044,7 +1047,7 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
                 data=json.dumps(body).encode("utf-8"),
                 headers={"Content-Type": "application/json", "User-Agent": f"ADA-Turbo/{__version__}"},
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with safe_urlopen(req, timeout=15) as resp:
                 self._send_json({"sent": True, "status": getattr(resp, "status", 200)})
         except urllib.error.HTTPError as exc:
             self._send_json({"error": f"Webhook HTTP {exc.code}"}, 502)
@@ -1229,6 +1232,205 @@ class OfficeHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+    def _handle_pipeline_stream(self) -> None:
+        """Execute a multi-agent pipeline sequentially, streaming each agent's output via SSE."""
+        try:
+            data = self._read_json_body()
+        except Exception as exc:
+            self._send_json({"error": str(exc)}, 400)
+            return
+
+        raw_pipe = str(data.get("pipeline", data.get("senaryo", ""))).strip()
+        pipe_key = resolve_pipeline_key(raw_pipe)
+        if not pipe_key:
+            self._send_json(
+                {
+                    "error": f"Unknown pipeline '{raw_pipe}'. Valid options: {', '.join(PIPELINES.keys())}"
+                },
+                400,
+            )
+            return
+
+        provider = str(data.get("provider", "builtin")).lower()
+        api_key = _resolve_api_key(provider, str(data.get("apiKey", "")))
+        model = str(data.get("model", "")).strip()
+        base_url = str(data.get("baseUrl", "")).strip()
+        gorev = str(data.get("gorev", "")).strip()
+        lang = str(data.get("lang", "tr")).lower()
+
+        pipe_info = PIPELINES[pipe_key]
+        steps = list(pipe_info["steps"])
+        pipe_title = pipe_info["title_en"] if lang == "en" else pipe_info["title_tr"]
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("Connection", "close")
+        self.close_connection = True
+        self._set_cors_headers()
+        self.end_headers()
+
+        def _emit(payload: dict[str, Any]) -> None:
+            msg = f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            self.wfile.write(msg.encode("utf-8"))
+            self.wfile.flush()
+
+        wm = WorkflowManager()
+        prior_outputs: list[tuple[str, str, str]] = []
+        full_sections: list[str] = [f"# {pipe_title}: {gorev or 'Brief'}\n"]
+        total_in = 0
+        total_out = 0
+        total_cost = 0.0
+        used_provider = provider
+        used_model = model or "local-template-engine"
+
+        try:
+            _emit({"type": "delta", "text": full_sections[0]})
+            total_steps = len(steps)
+
+            for idx, (cmd, desc_tr, desc_en) in enumerate(steps, start=1):
+                agent_name, agent_slug = self._resolve_llm_agent(wm, cmd, "", "")
+                step_desc = desc_en if lang == "en" else desc_tr
+
+                ctx_parts = [f"{'Task' if lang == 'en' else 'Görev'}: {gorev or step_desc}"]
+                if prior_outputs:
+                    prev_summary = []
+                    for p_agent, p_cmd, p_out in prior_outputs[-2:]:
+                        snippet = p_out.strip()
+                        if len(snippet) > 900:
+                            snippet = snippet[:900] + "\n..."
+                        prev_summary.append(f"### {p_agent} ({p_cmd})\n{snippet}")
+                    header_lbl = "Previous Pipeline Outputs" if lang == "en" else "Önceki Pipeline Çıktıları"
+                    ctx_parts.append(f"## {header_lbl}\n" + "\n\n".join(prev_summary))
+                step_context = "\n\n".join(ctx_parts)
+
+                _emit(
+                    {
+                        "type": "step_start",
+                        "index": idx,
+                        "total": total_steps,
+                        "agent": agent_name,
+                        "agent_slug": agent_slug,
+                        "command": cmd,
+                        "description": step_desc,
+                    }
+                )
+
+                section_hdr = f"\n\n---\n\n## [{idx}/{total_steps}] {agent_name} (`{cmd}`)\n\n"
+                _emit({"type": "delta", "text": section_hdr})
+                full_sections.append(section_hdr)
+
+                system_prompt = wm.get_workflow(cmd, step_context, log_action=True, lang=lang)
+                user_prompt = (
+                    f"Step {idx}/{total_steps}: {step_desc}\n\n{step_context}"
+                    if lang == "en"
+                    else f"Adım {idx}/{total_steps}: {step_desc}\n\n{step_context}"
+                )
+
+                step_out = ""
+                step_usage: dict[str, Any] = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
+                for event in _stream_llm_events(
+                    provider=provider,
+                    api_key=api_key,
+                    model=model,
+                    base_url=base_url,
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    agent_name=agent_name,
+                    agent_slug=agent_slug,
+                    komut=cmd,
+                    gorev=gorev or step_desc,
+                    lang=lang,
+                ):
+                    if event.get("type") == "delta":
+                        _emit(event)
+                    elif event.get("type") == "done":
+                        step_out = str(event.get("output", ""))
+                        step_usage = event.get("usage") or step_usage
+                        used_provider = str(event.get("provider", used_provider))
+                        used_model = str(event.get("model", used_model))
+
+                full_sections.append(step_out)
+                prior_outputs.append((agent_name, cmd, step_out))
+                total_in += int(step_usage.get("input_tokens", 0) or 0)
+                total_out += int(step_usage.get("output_tokens", 0) or 0)
+                total_cost += float(step_usage.get("cost_usd", 0.0) or 0.0)
+
+                step_saved = save_deliverable(
+                    agent=agent_name,
+                    agent_slug=agent_slug,
+                    command=cmd,
+                    task=gorev or step_desc,
+                    markdown=step_out,
+                    provider=used_provider,
+                    model=used_model,
+                    usage=step_usage,
+                    status="draft",
+                )
+                log_agent_action(
+                    agent_name,
+                    cmd,
+                    gorev or step_desc,
+                    status="completed",
+                    deliverable_id=step_saved["id"],
+                )
+                _emit(
+                    {
+                        "type": "step_done",
+                        "index": idx,
+                        "total": total_steps,
+                        "agent": agent_name,
+                        "deliverable_id": step_saved["id"],
+                        "usage": step_usage,
+                    }
+                )
+
+            full_markdown = "".join(full_sections)
+            total_usage = {
+                "input_tokens": total_in,
+                "output_tokens": total_out,
+                "cost_usd": round(total_cost, 6),
+            }
+            combined = save_deliverable(
+                agent="Müdür",
+                agent_slug="mudur",
+                command=f"/pipeline {pipe_key}",
+                task=gorev or pipe_title,
+                markdown=full_markdown,
+                provider=used_provider,
+                model=used_model,
+                usage=total_usage,
+                status="draft",
+            )
+            _emit(
+                {
+                    "type": "done",
+                    "pipeline": pipe_key,
+                    "output": full_markdown,
+                    "provider": used_provider,
+                    "model": used_model,
+                    "usage": total_usage,
+                    "deliverable_id": combined["id"],
+                }
+            )
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+            safe_err = f"API Error ({exc.code}): {err_body}"
+            if api_key:
+                safe_err = safe_err.replace(api_key, "***")
+            try:
+                _emit({"type": "error", "error": safe_err})
+            except OSError:
+                pass
+        except Exception as exc:
+            safe_err = str(exc)
+            if api_key:
+                safe_err = safe_err.replace(api_key, "***")
+            try:
+                _emit({"type": "error", "error": safe_err})
+            except OSError:
+                pass
+
     def _resolve_llm_agent(
         self, wm: WorkflowManager, komut: str, raw_agent: str, raw_slug: str
     ) -> tuple[str, str]:
@@ -1319,6 +1521,7 @@ def run_server(
     auto_port: bool = True,
     host: str = "127.0.0.1",
     quiet: bool = False,
+    open_browser: bool = False,
 ) -> None:
     """Start the hardened Pixel Office Visualizer server."""
     global _QUIET_LOGS
@@ -1335,6 +1538,14 @@ def run_server(
         )
 
     httpd = RobustThreadingTCPServer((host, target_port), OfficeHTTPRequestHandler)
+    if open_browser:
+        import webbrowser
+
+        display_host = "127.0.0.1" if host == "0.0.0.0" else host
+        url = f"http://{display_host}:{target_port}"
+        t = threading.Timer(0.6, lambda: webbrowser.open(url))
+        t.daemon = True
+        t.start()
     if not quiet:
         print("\n=======================================================", file=sys.stderr, flush=True)
         print(f"🚀 ADA Turbo v{__version__} Pixel Office Visualizer Ready!", file=sys.stderr, flush=True)

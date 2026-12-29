@@ -2,6 +2,21 @@
 
 All notable changes to **ADA Turbo** are documented in this file.
 
+## [2.2.0] — 2026-12-29
+
+### Added
+- **Chained Multi-Agent Pipeline Streaming (`POST /api/pipeline-stream`)**: Running **Live AI** on a pipeline in the Playground now executes every role sequentially, feeds prior outputs into the next step, animates each agent live in Pixel Office, saves individual step deliverables + the combined report to Kanban, and streams total token/cost usage.
+- **CLI diagnostics & ergonomics**: Added `ada-turbo --version` / `-V`, `ada-turbo doctor` (`--doctor`) environment readiness check, and `--open` to launch the Pixel Office UI in the default browser on the resolved port.
+- **Real MCP `stdio` JSON-RPC E2E test**: Spawns `python -m ada_turbo.cli --no-web` in a subprocess and verifies `initialize` → `tools/list` → `tools/call` → `resources/read` framing with zero stdout pollution.
+
+### Security
+- **SSRF redirect-hop protection**: Added `_SafeRedirectHandler` & `safe_urlopen()` in `ada_turbo/tools_engine.py` and applied them to both SEO URL auditing and webhook exports so HTTP `301/302` redirects to private/loopback/metadata IPs are blocked.
+- **`.gitignore` hardening**: Added `.ada-turbo/` so local outputs, brand profiles, and custom agents are never accidentally committed.
+
+### Changed
+- Updated `smithery.yaml` to launch `uvx ada-turbo-ai-mcp --no-web`.
+- Upgraded GitHub Actions workflows (`checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`) to remove Node 20 deprecation warnings.
+
 ## [2.1.0] — 2026-12-29
 
 ### Added

@@ -36,8 +36,10 @@ uvx ada-turbo-ai-mcp
 
 Sık kullanılan bayraklar:
 ```bash
-uvx ada-turbo-ai-mcp --web                                      # Sadece web arayüzü
+uvx ada-turbo-ai-mcp --web --open                               # Sadece web arayüzü + tarayıcı aç
 uvx ada-turbo-ai-mcp --no-web                                   # Port açmadan MCP stdio
+uvx ada-turbo-ai-mcp doctor                                     # Python, MCP SDK, anahtar & port kontrolü
+uvx ada-turbo-ai-mcp --version                                  # Sürüm bilgisini göster
 uvx ada-turbo-ai-mcp --transport streamable-http --mcp-port 8001 # Uzak MCP HTTP
 ```
 
@@ -78,20 +80,20 @@ claude mcp add ada-turbo -- uvx ada-turbo-ai-mcp
 
 ---
 
-## Öne Çıkan Özellikler (v2.1.0)
+## Öne Çıkan Özellikler (v2.2.0)
 
 | Alan | İçerik |
 | --- | --- |
 | **MCP Sunucusu (v1 & v2)** | `mcp>=2.0` (`MCPServer`) ve `mcp 1.x` (`FastMCP`) çift uyumluluk, 11 araç, 5+ kaynak, 13 slash prompt ve `ui://ada-turbo/pixel-office.html` MCP App (`ada_ofis`) |
 | **Token Tasarruflu Dilimleme** | `/copy tagline` çağrısı tüm departman yerine sadece Copywriter bölümünü gönderir (`/seo-altyapisi` −%89.4, `/cfo` −%87.6, `/copy` −%76.9) |
 | **Yönlendirme & Alias** | Türkçe komutlar, İngilizce alias'lar (`/strategy`, `/brand`, `/creative`, `/seo`, `/crisis`, `/manager`) ve serbest metin niyet yönlendirme |
-| **Çoklu Ajan Pipeline'ları** | `ada_pipeline` ile sıralı akış: `lansman`, `kriz`, `buyume`, `yeni-urun`, `icerik-makinesi` |
+| **Çoklu Ajan Pipeline'ları** | `ada_pipeline` ve gerçek zincirli `POST /api/pipeline-stream` rolleri sıralı çalıştırır (`lansman`, `kriz`, `buyume`, `yeni-urun`, `icerik-makinesi`), önceki çıktıyı bir sonraki ajana aktarır ve adım + birleşik çıktıları Kanban'a kaydeder |
 | **Marka Profili & Özel Ajan** | `.ada-turbo/brand.md` otomatik enjeksiyonu ve `.ada-turbo/agents/*.md` için tarayıcıdan oluştur/düzenle/sil yöneticisi |
 | **Deterministik Araçlar** | `ada_cfo_hesapla` (kesin MRR, NRR, GRR, LTV:CAC, P&L, 4 senaryolu Runway — Demo Modunda da çalışır), `ada_seo_denetle` (SSRF korumalı canlı URL denetimi), `ada_marka_domain_kontrol` (ön DNS kontrolü) — hem MCP hem web **Araçlar** modalında |
 | **Canlı LLM Streaming** | Gemini, OpenAI, Anthropic Claude, Ollama ve özel OpenAI-uyumlu uç noktalardan `/api/llm-stream`, **Bağlantıyı Test Et** (`/api/llm-test`), `.env` anahtar desteği ve token/maliyet takibi |
 | **Çıktılar Kanban Panosu** | Gerçek çıktıları saklama, arama/filtreleme, `Taslak` → `QC İnceleme` → `Onaylandı` geçişi, silme, kopyalama, `.md` indirme ve Slack/Discord/HTTPS webhook aktarımı |
 | **Pixel Office Arayüzü** | Koyu stüdyo arayüzü (`Space Grotesk` / `Inter` / `JetBrains Mono`), Playground Önizleme/Ham geçişi, `Ctrl+K` hızlı arama, tek **38.7 KB** sprite atlas (52 → 1 istek), gece/gündüz modu, opsiyonel 8-bit sesler, katlanabilir paneller, TR/EN geçiş ve Demo Modu |
-| **Güvenlik Sertleştirmesi** | Varsayılan `127.0.0.1` bind, localhost CORS, statik dosya allowlist, referans path traversal whitelist, SSRF IP engeli, Gemini `x-goog-api-key` header ve XSS-güvenli Markdown render |
+| **Güvenlik Sertleştirmesi** | Varsayılan `127.0.0.1` bind, localhost CORS, statik dosya allowlist, referans path traversal whitelist, SSRF IP ve redirect-hop engeli, Gemini `x-goog-api-key` header ve XSS-güvenli Markdown render |
 
 ---
 

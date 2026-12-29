@@ -4,7 +4,7 @@
 startCommand:
   type: stdio
   config:
-    command: python
+    command: uvx
     args:
-      - server.py
+      - ada-turbo-ai-mcp
       - --no-web
